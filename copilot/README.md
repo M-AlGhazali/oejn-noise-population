@@ -13,6 +13,8 @@ An analyst assistant for the Masar study (OEJN departures, runways 34C and 34L).
 | `published_routes` | 34C or 34L for the same exit? A320, A20N or B77W? | the 48 simulated departures of the team's Scenario generator |
 | `constraint_prices` | What does a published altitude or speed limit cost in fuel, time and residents? | 84 extra simulated departures, each with one limit removed (same generator) |
 | `protect_district` | Which options keep a district under X dB at night (or over the day)? | searches about 300 combinations of the observed-day levers |
+| `climb_profiles` | Do real climbs match the published profile? Distance and time to 10,000 ft, level-offs | catalogue profiles + recorded climbs by type and runway (median and inter-quartile range) |
+| `recommend_options` | What works best for night noise, day noise, fuel or a balance? | 8 observed-day options ranked by the goal, plus the published limits with the largest fuel price |
 | `district_ranking` | Which districts are most exposed? | 170 Jeddah districts (National Address boundaries) |
 | `observed_summary` | Facts by aircraft type, runway, period or class | aggregated tables; groups under 3 departures are withheld |
 
@@ -21,6 +23,31 @@ An analyst assistant for the Masar study (OEJN departures, runways 34C and 34L).
 - **Numbers come from tools only.** Claude never writes a number of its own. After each answer, the page checks every number against the tool results and the knowledge base ([`build/kb.md`](build/kb.md)), and underlines any number it cannot trace.
 - **Only real levers.** The levers are the runway, the published limits, the time of day and the fleet. A SID is tied to its destination, so the Copilot never suggests switching a flight's SID.
 - **Capacity is not modelled.** The Copilot gives no capacity numbers.
+
+## Chat
+
+The chat opens in English. Arabic is available from the language button or from settings.
+
+**Answer modes**
+
+| Mode | What it does |
+|---|---|
+| **Auto** (default) | Uses the tools for Masar questions and general knowledge for the rest, labelled as such. |
+| **Masar data** | Uses the tools only. |
+| **General** | Answers aviation questions with no tools, for example arrivals, NADP and fuel by flight phase. Answers are labelled general knowledge. |
+
+**Answer length** is concise or detailed.
+
+**Where Claude comes from**
+
+- **On claude.ai** the page uses Claude through the artifact's `sample` capability, so no key is needed.
+- **Anywhere else** (for example GitHub Pages), each user can add their own Anthropic API key in settings.
+  - The key is stored only in that browser (`localStorage`).
+  - It is sent only to `api.anthropic.com`, with direct browser access.
+  - **Never put a key in this repository or in the page.**
+  - For a shared team setup, put a small server-side proxy that holds the key in front of the API instead.
+
+Every answer shows which tools ran, with their inputs, and a verification line with the number of figures traced to model outputs.
 
 ## How the numbers are made
 
@@ -60,7 +87,7 @@ python copilot/build/run_base.py base <identity csv>       # Doc 29 run with per
 python copilot/build/prep_swap.py && python copilot/build/run_base.py swap ./work/swap_inp/identity_swap.csv
 python copilot/build/fuel_obs.py                           # fuel on recorded tracks
 python copilot/build/constraints.py                        # constraint variants
-python copilot/build/static_layers.py && python copilot/build/catalog.py && python copilot/build/observed.py
+python copilot/build/static_layers.py && python copilot/build/catalog.py && python copilot/build/observed.py && python copilot/build/climb_obs.py
 python copilot/build/verify.py                             # independent check
 python copilot/build/build_map2.py ./team2/map-2 ./oejn-noise-population/map2-copilot
 ```

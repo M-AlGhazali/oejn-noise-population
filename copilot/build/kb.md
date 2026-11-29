@@ -19,6 +19,7 @@ B. **Observed day (1 Oct 2026)**: 241 accepted jet departures from A2 (34C 213, 
 - Same aircraft type, two runways: similar residents per departure (A320 median residents at LAmax >= 65 dB: 34C 52,467 vs 34L 54,065). 34C dominates the day because it carried 188 of 208 modelled departures and almost all widebodies; alone it puts 106k people above Lden 55 dB, 34L 2.3k.
 - Aircraft type matters most: mean residents per departure at LAmax >= 70 dB: B77W ~73k, A333 ~63k, A320 ~20k, A20N ~3.0k (A20N / A320 gap rests on the A5 substitution with unknown engines; to be confirmed).
 - Noise concentrates north of the airport along the extended centreline (Abhur and the northern coast): all departures leave towards the north (runways 34).
+- Recorded climbs (A2, 1 Oct): median distance to 10,000 ft 22.3 NM from 34C and 21.9 NM from 34L; a level-off of 2 NM or more below 10,000 ft in 13.8% (34C) and 10.0% (34L) of departures. The simulated published 34C SIDs hold 6,000 ft until JN276 and an A320 reaches 10,000 ft after 30.8 NM. So most real departures are not held at the published 6,000 ft (ATC clearances); per-SID attribution of recorded flights is weak.
 - Model verification: Doc 29 Vol 3 reference cases reproduced (3,516 segments within 0.0014 dB; end-to-end with a reference profile as an observed track within 0.05 dB); 50 automated tests.
 
 ## 4. Metrics (definitions)
