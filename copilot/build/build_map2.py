@@ -31,6 +31,9 @@ b = '<script type="module" src="studio.js?v=15"></script>'
 assert ix.count(b) == 1, "Map 2 index changed; update build_map2.py"
 ix = ix.replace(b, b + '<link rel="stylesheet" href="copilot/copilot.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"><script src="copilot/copilot.js" defer></script>', 1)
 ix = ix.replace("<title>Masar · مسار</title>", "<title>Masar Map 2 Copilot</title>", 1)
+import hashlib as _h
+_V = _h.sha1((SITE / "index.html").read_bytes() + Path(__file__).read_bytes()).hexdigest()[:8]
+ix = ix.replace('href="copilot/copilot.css"', f'href="copilot/copilot.css?v={_V}"').replace('src="copilot/copilot.js"', f'src="copilot/copilot.js?v={_V}"')
 (OUT / "index.html").write_text(ix, encoding="utf-8")
 
 # --- the drawer: core code from the standalone page + 3D adapter ---
