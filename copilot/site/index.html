@@ -535,7 +535,8 @@ function pareto(sel,P,xl,yl){
 function showScenario(r){
   const color=PALETTE[OPTS.length%PALETTE.length];r.color=color;OPTS.push(r);
   const b=baseline();M.grid=new Float64Array(D.N);for(let i=0;i<D.N;i++){const a=r.G.Lden[i],c=b.G.Lden[i];M.grid[i]=(a>30||c>30)?a-c:0}
-  M.scenario=r;M.hiDist=[...r.districts_quieter.slice(0,3).map(x=>({id:x.id,color:'#1a8a4a'})),...r.districts_louder.slice(0,2).map(x=>({id:x.id,color:'#c0392b'}))];
+  M.scenario=r;const dl=x=>{const [p,q]=x.residents_lden55_base_to_scenario;return `Lden ${sgn(x.lden_change_db,1)} dB`+(p||q?` · ≥55 dB: ${fmt(p)} → ${fmt(q)}`:'')};
+  M.hiDist=[...r.districts_quieter.slice(0,3).map(x=>({id:x.id,color:'#1a8a4a',t:dl(x)})),...r.districts_louder.slice(0,2).map(x=>({id:x.id,color:'#c0392b',t:dl(x)}))];
   M.routes=[];M.foot=[];M.labels=[];setLayer('diff');
   const H=t('dist_h');
   const s=section(t('s_obs'),t('s_obs_t'),t('s_obs_s'),
@@ -545,7 +546,7 @@ function showScenario(r){
 }
 const catRow=s=>({id:s.id,runway:s.runway,sid:s.sid,aircraft:s.aircraft,fuel_to_10k_kg:s.to10k.fuel_kg,co2_to_10k_kg:s.to10k.co2_kg,time_to_10k_s:s.to10k.time_s,distance_to_10k_nm:s.to10k.distance_nm,residents_lamax_ge:s.residents,level_offs:s.notes,nearest_places:s.places.slice(0,3).map(p=>`${p.name} ${p.lamax_db} dB`)});
 function showRoutes(list){
-  M.cat=list[0];M.routes=list.map((s,i)=>({pts:s.profile.map(p=>[p[2],p[3]]),color:PALETTE[i%PALETTE.length],w:3}));
+  M.cat=list[0];M.routes=list.map((s,i)=>({pts:s.profile.map(p=>[p[2],p[3]]),alt:s.profile.map(p=>p[1]),color:PALETTE[i%PALETTE.length],w:3,t:`${s.sid} · ${s.runway} · ${s.aircraft}`,t2:`${fmt(s.to10k.fuel_kg)} kg · ${fmt(s.residents['65'])} ≥65 dB`}));
   M.foot=list.slice(0,4).map((s,i)=>({rings:s.contours['65']||[],color:PALETTE[i%PALETTE.length]}));
   M.hiDist=[];M.labels=[...new Map(list.slice(0,8).map(s=>{const p=s.profile[s.profile.length-1];return [s.sid,{x:p[2],y:p[3]+1.2,t:s.sid}]})).values()];
   setLayer('none');
@@ -682,7 +683,7 @@ const TOOLS={
     const met=['lnight','n70'].includes(metric)?metric:'lden',b=baseline();
     const thr={lden:'Lden ≥ 55 dB',lnight:'Lnight ≥ 50 dB',n70:'≥ 10 events ≥ 70 dB'}[met];
     const l=districtStats(b.G,met).sort((a,c)=>c.above-a.above).slice(0,Math.max(3,Math.min(15,+top_n||8)));
-    M.hiDist=l.slice(0,5).map(x=>({id:x.id,color:'#c0392b'}));M.routes=[];M.foot=[];setLayer(met);reset();
+    M.hiDist=l.slice(0,5).map(x=>({id:x.id,color:'#c0392b',t:fmt(Math.round(x.above))+(LANG==='ar'?' ساكن':' residents')}));M.routes=[];M.foot=[];setLayer(met);reset();
     const rows=l.map(x=>({district:D.dist[x.id].en+' / '+D.dist[x.id].ar,residents_above:Math.round(x.above),population:Math.round(x.pop),average_level:Math.round(x.level*10)/10,_id:x.id}));
     const H=t('rank_h');
     section(t('s_rank'),t('s_rank_t'),thr,`<div class="scroll"><table class="t"><thead><tr>${H.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(dn(r._id))}</td><td class="n">${fmt(r.residents_above)}</td><td class="n">${fmt(r.population)}</td><td class="n">${fmt(r.average_level,1)}</td></tr>`).join('')}</tbody></table></div>`);

@@ -229,10 +229,35 @@ function ov(){
 function paintDiff(o){const n=D.n,g=o.cvs.getContext('2d'),im=g.createImageData(n,n);
   for(let iy=0;iy<n;iy++)for(let ix=0;ix<n;ix++){const c=gridColor('diff',M.grid[iy*n+ix]);if(!c)continue;const k=((n-1-iy)*n+ix)*4;im.data[k]=c[0];im.data[k+1]=c[1];im.data[k+2]=c[2];im.data[k+3]=c[3]}
   g.putImageData(im,0,0);o.tex.needsUpdate=true}
+function clear(g){for(const c of [...g.children]){g.remove(c);c.traverse?.(x=>{x.geometry?.dispose();if(x.material){x.material.map?.dispose();x.material.dispose()}})}}
+function tag(o,text,sub,color,pos){
+  const f='"IBM Plex Sans Arabic",Inter,system-ui,sans-serif',R=2,c=document.createElement('canvas'),g=c.getContext('2d');
+  g.font=`600 ${13*R}px ${f}`;const w1=g.measureText(text).width;g.font=`500 ${11.5*R}px ${f}`;const w2=sub?g.measureText(sub).width:0;
+  const W=Math.ceil(Math.max(w1,w2)+26*R),H=Math.ceil((sub?44:26)*R);c.width=W;c.height=H;
+  g.fillStyle='rgba(255,255,255,.95)';g.strokeStyle=color;g.lineWidth=2*R;g.beginPath();g.roundRect(R,R,W-2*R,H-2*R,7*R);g.fill();g.stroke();
+  g.fillStyle=color;g.beginPath();g.arc(11*R,(sub?14:13)*R,4*R,0,7);g.fill();
+  g.direction='ltr';g.textBaseline='middle';g.fillStyle='#1f3b47';g.font=`600 ${13*R}px ${f}`;g.fillText(text,20*R,(sub?14.5:13.5)*R);
+  if(sub){g.fillStyle='#45656f';g.font=`500 ${11.5*R}px ${f}`;g.fillText(sub,20*R,31*R)}
+  const tex=new o.THREE.CanvasTexture(c);tex.colorSpace=o.THREE.SRGBColorSpace;
+  const sp=new o.THREE.Sprite(new o.THREE.SpriteMaterial({map:tex,depthTest:false,transparent:true,sizeAttenuation:false}));
+  const k=0.00105;sp.scale.set(W/R*k,H/R*k,1);sp.center.set(0.5,0);sp.position.copy(pos);sp.renderOrder=20;return sp}
 function rings(o){
-  for(const c of [...o.lines.children]){o.lines.remove(c);c.geometry.dispose();c.material.dispose()}
-  for(const h of M.hiDist)for(const ring of D.distPoly[h.id]||[]){const pts=ring.map(([x,y])=>{const [a,b]=o.S(x,y);return new o.THREE.Vector3(a,0.06,b)});
-    const ln=new o.THREE.LineLoop(new o.THREE.BufferGeometry().setFromPoints(pts),new o.THREE.LineBasicMaterial({color:h.color||'#c0392b',depthTest:false,transparent:true}));ln.renderOrder=6;o.lines.add(ln)}
+  const T=o.THREE,V=window.map2.three.vertical||3;clear(o.lines);
+  // districts: outline + label (name and, for scenarios, the change)
+  for(const h of M.hiDist){for(const ring of D.distPoly[h.id]||[]){const pts=ring.map(([x,y])=>{const [a,b]=o.S(x,y);return new T.Vector3(a,0.06,b)});
+    const ln=new T.LineLoop(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:h.color||'#c0392b',depthTest:false,transparent:true}));ln.renderOrder=6;o.lines.add(ln)}
+    const d=D.dist[h.id];if(d){const [a,b]=o.S(d.x,d.y);o.lines.add(tag(o,dn(h.id),h.t||'',h.color||'#c0392b',new T.Vector3(a,0.08,b)))}}
+  // 65 dB footprints of the compared routes
+  for(const f of M.foot)for(const r of f.rings){if(!r||r.length<6)continue;const sh=new T.Shape();for(let i=0;i<r.length;i+=2){const [a,b]=o.S(r[i],r[i+1]);i?sh.lineTo(a,-b):sh.moveTo(a,-b)}
+    const m=new T.Mesh(new T.ShapeGeometry(sh),new T.MeshBasicMaterial({color:f.color,transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.y=0.045;m.renderOrder=4;o.lines.add(m);
+    const pts=[];for(let i=0;i<r.length;i+=2){const [a,b]=o.S(r[i],r[i+1]);pts.push(new T.Vector3(a,0.05,b))}
+    o.lines.add(new T.LineLoop(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:f.color,transparent:true,opacity:.8})))}
+  // compared routes: 3D tube at the published climb + ground shadow + label at the end
+  const solo=M.routes.length===1;
+  M.routes.slice(0,4).forEach((r,k)=>{const pts=r.pts.map(([x,y],i)=>{const [a,b]=o.S(x,y);return new T.Vector3(a,(r.alt?r.alt[i]:0)*.0003048*V+.03,b)});if(pts.length<2)return;
+    if(!solo){const tube=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),Math.min(400,pts.length*4),.06,6,false),new T.MeshBasicMaterial({color:r.color}));tube.renderOrder=7;o.lines.add(tube);
+    o.lines.add(new T.Line(new T.BufferGeometry().setFromPoints(pts.map(p=>new T.Vector3(p.x,0.05,p.z))),new T.LineBasicMaterial({color:r.color,transparent:true,opacity:.55})));}
+    if(r.t){const e=pts[Math.min(pts.length-1,Math.round(pts.length*(.12+.07*k)))];o.lines.add(tag(o,r.t,r.t2||'',r.color,new T.Vector3(e.x,.08,e.z)))}});
 }
 let pending=false;
 function draw(){
@@ -241,7 +266,9 @@ function draw(){
   if(M.layer==='diff'&&M.grid){paintDiff(o);o.plane.visible=true;m2.noise.setVisible(false)}
   else{o.plane.visible=false;if(['lden','lnight','n70'].includes(M.layer)){m2.noise.setVisible(true);m2.noise.setMetric(M.layer)}else m2.noise.setVisible(false)}
   rings(o);
-  if(M.cat&&M.cat!==M.catShown){M.catShown=M.cat;try{m2.scenario.setMode(true);m2.scenario.select(M.cat.runway,M.cat.sid,M.cat.aircraft).catch(()=>{})}catch(e){}}
+  const multi=M.routes.length>1;
+  if(multi){M.catShown=null;try{m2.scenario.setMode(false)}catch(e){}}
+  else if(M.cat&&M.cat!==M.catShown){M.catShown=M.cat;try{m2.scenario.setMode(true);m2.scenario.select(M.cat.runway,M.cat.sid,M.cat.aircraft).catch(()=>{})}catch(e){}}
 }
 function setLayer(l){M.layer=l;draw()}
 function buildGrid(){}function legend(){}function fit(){}function reset(){}function paintLayers(){}
@@ -287,7 +314,8 @@ function pareto(sel,P,xl,yl){
 function showScenario(r){
   const color=PALETTE[OPTS.length%PALETTE.length];r.color=color;OPTS.push(r);
   const b=baseline();M.grid=new Float64Array(D.N);for(let i=0;i<D.N;i++){const a=r.G.Lden[i],c=b.G.Lden[i];M.grid[i]=(a>30||c>30)?a-c:0}
-  M.scenario=r;M.hiDist=[...r.districts_quieter.slice(0,3).map(x=>({id:x.id,color:'#1a8a4a'})),...r.districts_louder.slice(0,2).map(x=>({id:x.id,color:'#c0392b'}))];
+  M.scenario=r;const dl=x=>{const [p,q]=x.residents_lden55_base_to_scenario;return `Lden ${sgn(x.lden_change_db,1)} dB`+(p||q?` · ≥55 dB: ${fmt(p)} → ${fmt(q)}`:'')};
+  M.hiDist=[...r.districts_quieter.slice(0,3).map(x=>({id:x.id,color:'#1a8a4a',t:dl(x)})),...r.districts_louder.slice(0,2).map(x=>({id:x.id,color:'#c0392b',t:dl(x)}))];
   M.routes=[];M.foot=[];M.labels=[];setLayer('diff');
   const H=t('dist_h');
   const s=section(t('s_obs'),t('s_obs_t'),t('s_obs_s'),
@@ -297,7 +325,7 @@ function showScenario(r){
 }
 const catRow=s=>({id:s.id,runway:s.runway,sid:s.sid,aircraft:s.aircraft,fuel_to_10k_kg:s.to10k.fuel_kg,co2_to_10k_kg:s.to10k.co2_kg,time_to_10k_s:s.to10k.time_s,distance_to_10k_nm:s.to10k.distance_nm,residents_lamax_ge:s.residents,level_offs:s.notes,nearest_places:s.places.slice(0,3).map(p=>`${p.name} ${p.lamax_db} dB`)});
 function showRoutes(list){
-  M.cat=list[0];M.routes=list.map((s,i)=>({pts:s.profile.map(p=>[p[2],p[3]]),color:PALETTE[i%PALETTE.length],w:3}));
+  M.cat=list[0];M.routes=list.map((s,i)=>({pts:s.profile.map(p=>[p[2],p[3]]),alt:s.profile.map(p=>p[1]),color:PALETTE[i%PALETTE.length],w:3,t:`${s.sid} · ${s.runway} · ${s.aircraft}`,t2:`${fmt(s.to10k.fuel_kg)} kg · ${fmt(s.residents['65'])} ≥65 dB`}));
   M.foot=list.slice(0,4).map((s,i)=>({rings:s.contours['65']||[],color:PALETTE[i%PALETTE.length]}));
   M.hiDist=[];M.labels=[...new Map(list.slice(0,8).map(s=>{const p=s.profile[s.profile.length-1];return [s.sid,{x:p[2],y:p[3]+1.2,t:s.sid}]})).values()];
   setLayer('none');
@@ -434,7 +462,7 @@ const TOOLS={
     const met=['lnight','n70'].includes(metric)?metric:'lden',b=baseline();
     const thr={lden:'Lden ≥ 55 dB',lnight:'Lnight ≥ 50 dB',n70:'≥ 10 events ≥ 70 dB'}[met];
     const l=districtStats(b.G,met).sort((a,c)=>c.above-a.above).slice(0,Math.max(3,Math.min(15,+top_n||8)));
-    M.hiDist=l.slice(0,5).map(x=>({id:x.id,color:'#c0392b'}));M.routes=[];M.foot=[];setLayer(met);reset();
+    M.hiDist=l.slice(0,5).map(x=>({id:x.id,color:'#c0392b',t:fmt(Math.round(x.above))+(LANG==='ar'?' ساكن':' residents')}));M.routes=[];M.foot=[];setLayer(met);reset();
     const rows=l.map(x=>({district:D.dist[x.id].en+' / '+D.dist[x.id].ar,residents_above:Math.round(x.above),population:Math.round(x.pop),average_level:Math.round(x.level*10)/10,_id:x.id}));
     const H=t('rank_h');
     section(t('s_rank'),t('s_rank_t'),thr,`<div class="scroll"><table class="t"><thead><tr>${H.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(dn(r._id))}</td><td class="n">${fmt(r.residents_above)}</td><td class="n">${fmt(r.population)}</td><td class="n">${fmt(r.average_level,1)}</td></tr>`).join('')}</tbody></table></div>`);

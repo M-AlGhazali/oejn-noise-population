@@ -23,7 +23,7 @@ for p in sorted(SRC.rglob("*")):
 st = (OUT / "studio.js").read_text(encoding="utf-8")
 a = "\n  requestAnimationFrame(animate);\n }catch(error)"
 assert st.count(a) == 1 and "window.map2={observed," in st, "Map 2 init changed; update build_map2.py"
-st = st.replace(a, "\n  window.map2.three={THREE,scene,camera,controls,origin:data.origin.utm,viewport};window.dispatchEvent(new Event('map2ready'));" + a, 1)
+st = st.replace(a, "\n  window.map2.three={THREE,scene,camera,controls,origin:data.origin.utm,viewport,get vertical(){return vertical}};window.dispatchEvent(new Event('map2ready'));" + a, 1)
 (OUT / "studio.js").write_text(st, encoding="utf-8")
 # --- patch 2: load the drawer (index.html) ---
 ix = (OUT / "index.html").read_text(encoding="utf-8")
