@@ -868,7 +868,7 @@ function settings(){
 }
 function empty(){
   const log=$('#log');if(hist.length)return;
-  log.innerHTML=`<div class="empty"><h2>${esc(t('empty_t'))}</h2><p>${esc(t('empty_s'))}</p><div class="scope">${t('scope').map(x=>`<span>${esc(x)}</span>`).join('')}</div>
+  log.innerHTML=`<div class="empty"><h2>${esc(t('empty_t'))}</h2><div class="scope">${t('scope').map(x=>`<span>${esc(x)}</span>`).join('')}</div>
    <div class="starters">${t('st').map(([i,h,x])=>`<button type="button" class="starter" data-q="${esc(x)}"><span class="si">${ic(i,16)}</span><span><b>${esc(h)}</b>${esc(x)}</span></button>`).join('')}</div>
    ${prov()==='off'?`<p class="errline" style="color:var(--warn)">${esc(t('noai'))}</p>`:''}</div>`;
   log.querySelector('.starters').onclick=e=>{const b=e.target.closest('.starter');if(b)ask(b.dataset.q)};
