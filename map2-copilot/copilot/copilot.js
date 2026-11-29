@@ -111,7 +111,7 @@ const OWN=k=>t('own_'+k);
 const dn=i=>LANG==='ar'?D.dist[i].ar:D.dist[i].en;
 
 /* ============ Copilot panel scaffold (built first so the board can live in it inside Map 2) ============ */
-const MARK='<path d="M2 21.5h20" opacity=".6"/><path d="M2.5 18.2c4.6-.3 8-2.5 10.6-6.6" stroke-dasharray=".1 2.7" stroke-width="2.1"/><g transform="translate(16 7.6) rotate(45) scale(.72) translate(-11.5 -12)" fill="currentColor" stroke="none"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></g>';
+const MARK='<g fill="currentColor" stroke="none"><path fill-rule="evenodd" d="M8.5 3.5H15.5A7 7 0 0 1 22.5 10.5V10.5A7 7 0 0 1 15.5 17.5H8.5A7 7 0 0 1 1.5 10.5V10.5A7 7 0 0 1 8.5 3.5ZM8.5 5.4H15.500000000000002A5.1 5.1 0 0 1 20.6 10.5V10.5A5.1 5.1 0 0 1 15.500000000000002 15.6H8.5A5.1 5.1 0 0 1 3.4 10.5V10.5A5.1 5.1 0 0 1 8.5 5.4ZM8.5 7H15.5A3.5 3.5 0 0 1 19 10.5V10.5A3.5 3.5 0 0 1 15.5 14H8.5A3.5 3.5 0 0 1 5 10.5V10.5A3.5 3.5 0 0 1 8.5 7ZM7.85 10.5a1.35 1.35 0 1 0 2.7 0a1.35 1.35 0 1 0 -2.7 0ZM13.450000000000001 10.5a1.35 1.35 0 1 0 2.7 0a1.35 1.35 0 1 0 -2.7 0Z"/><path d="M4.6 16.2V22l5.6-4.9z"/></g>';
 IP.mark=MARK;IP.expand='<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>';IP.shrink='<path d="M4 14h6v6M20 10h-6V4M10 14l-7 7M14 10l7-7"/>';IP.newc='<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>';IP.ext='<path d="M14 4h6v6M20 4l-9 9"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>';
 const BOARD_IN_PANEL=!!window.CP_BOARD_IN_PANEL;
 {const l=document.createElement('button');l.className='cp-launch';l.id='cpLaunch';l.type='button';l.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${MARK}</svg><span class="dot" id="cpDot"></span>`;
@@ -121,7 +121,7 @@ const BOARD_IN_PANEL=!!window.CP_BOARD_IN_PANEL;
   ${BOARD_IN_PANEL?`<div class="tabs" role="tablist"><button type="button" role="tab" data-t="chat" aria-selected="true"></button><button type="button" role="tab" data-t="board" aria-selected="false"><span></span><span class="badge" id="cpBadge" hidden></span></button></div>`:''}
   <div class="settings" id="settings" hidden></div>
   <div class="pane" data-p="chat"><div id="log" aria-live="polite"></div>
-   <form class="comp" id="ask"><div class="seg" id="mode" role="group"></div><div class="box"><textarea id="q" rows="1"></textarea><button class="send" id="send" type="submit">${ic('send')}</button></div><div class="fine" id="fine"></div></form></div>
+   <form class="comp" id="ask"><div class="box"><textarea id="q" rows="1"></textarea><button class="send" id="send" type="submit">${ic('send')}</button></div><div class="fine" id="fine"></div></form></div>
   ${BOARD_IN_PANEL?'<div class="pane bpane" data-p="board" hidden><div id="board"></div></div>':''}`;
  document.body.append(l,c);
  let unseen=0;
@@ -599,7 +599,6 @@ function paintHead(){
   const L=[['cpNew','nchat'],['cpSet','settings'],['cpWide',c.classList.contains('wide')?'collapse':'expand'],['cpX','close']];for(const [id,k] of L){const b=$('#'+id);b.title=t(k);b.setAttribute('aria-label',t(k))}
   $('#cpWide').innerHTML=ic(c.classList.contains('wide')?'shrink':'expand',17);$('#cpLaunch').setAttribute('aria-label',t('open'));$('#cpLaunch').title=t('open');
   const tb=c.querySelector('.tabs');if(tb){tb.querySelector('[data-t=chat]').textContent=t('tab_chat');tb.querySelector('[data-t=board] span').textContent=t('tab_board')}
-  const m=store.get('mode','auto');$('#mode').innerHTML=[['auto',t('m_auto')],['data',t('m_data')],['general',t('m_gen')]].map(([k,x])=>`<button type="button" data-m="${k}" aria-pressed="${k===m}">${esc(x)}</button>`).join('');
   $('#q').placeholder=t('ph');$('#fine').textContent=t('fine');$('#send').setAttribute('aria-label',busy?'Stop':(LANG==='ar'?'إرسال':'Send'));
   c.dir=LANG==='ar'?'rtl':'ltr';c.lang=LANG;
 }
@@ -636,7 +635,7 @@ async function ask(text){
   const col=a.querySelector('.col'),work=col.querySelector('.work'),ansEl=col.querySelector('.ans');const QL=/[\u0600-\u06FF]/.test(text)?'ar':/[A-Za-z]/.test(text)?'en':LANG;col.dir=QL==='ar'?'rtl':'ltr';log.scrollTop=log.scrollHeight;
   const q=$('#q');q.value='';q.style.height='auto';
   if(prov()==='off'){work.remove();ansEl.innerHTML=`<p>${esc(t('noai'))}</p>`;return}
-  const mode=store.get('mode','auto'),len=store.get('len','concise');const send=$('#send');send.classList.add('stop');send.innerHTML=ic('stop');
+  const mode='auto',len=store.get('len','concise');const send=$('#send');send.classList.add('stop');send.innerHTML=ic('stop');
   busy=new AbortController();const calls=[],res=[];
   const tools=mode==='general'?[]:DEFS.map(d=>({name:d.name,description:d.description,inputSchema:d.inputSchema,execute:async inp=>{
     const st=document.createElement('div');st.className='stp';st.innerHTML=`<span class="spin"></span><span>${esc(d.label)}</span>`;work.append(st);log.scrollTop=log.scrollHeight;
@@ -669,7 +668,6 @@ function mountChat(){
   const q=$('#q');q.addEventListener('input',()=>{q.style.height='auto';q.style.height=Math.min(140,q.scrollHeight)+'px'});
   q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#ask').requestSubmit()}});
   $('#ask').onsubmit=e=>{e.preventDefault();if(busy){busy.abort();return}ask(q.value)};
-  $('#mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;store.set('mode',b.dataset.m);paintHead()};
   $('#cpSet').onclick=()=>{const s=$('#settings');s.hidden=!s.hidden;$('#cpSet').setAttribute('aria-expanded',String(!s.hidden));if(!s.hidden)settings()};
   $('#cpNew').onclick=()=>{if(busy)busy.abort();hist.length=0;$('#log').innerHTML='';empty()};
   paintHead();empty();
