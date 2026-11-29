@@ -111,12 +111,12 @@ const OWN=k=>t('own_'+k);
 const dn=i=>LANG==='ar'?D.dist[i].ar:D.dist[i].en;
 
 /* ============ Copilot panel scaffold (built first so the board can live in it inside Map 2) ============ */
-const MARK='<path d="M20 12.5a7.5 7.5 0 0 1-11 6.6L4 20l1.1-4.2A7.5 7.5 0 1 1 20 12.5z"/><path d="M12.5 6.6l1.3 3.6 3.6 1.3-3.6 1.3-1.3 3.6-1.3-3.6-3.6-1.3 3.6-1.3z" fill="currentColor" stroke="none"/>';
+const MARK='<path d="M2 21.5h20" opacity=".6"/><path d="M2.5 18.2c4.6-.3 8-2.5 10.6-6.6" stroke-dasharray=".1 2.7" stroke-width="2.1"/><g transform="translate(16 7.6) rotate(45) scale(.72) translate(-11.5 -12)" fill="currentColor" stroke="none"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></g>';
 IP.mark=MARK;IP.expand='<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>';IP.shrink='<path d="M4 14h6v6M20 10h-6V4M10 14l-7 7M14 10l7-7"/>';IP.newc='<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>';IP.ext='<path d="M14 4h6v6M20 4l-9 9"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>';
 const BOARD_IN_PANEL=!!window.CP_BOARD_IN_PANEL;
 {const l=document.createElement('button');l.className='cp-launch';l.id='cpLaunch';l.type='button';l.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${MARK}</svg><span class="dot" id="cpDot"></span>`;
  const c=document.createElement('section');c.id='cp';c.hidden=true;c.setAttribute('role','dialog');c.setAttribute('aria-label','Masar Copilot');
- c.innerHTML=`<div class="hd"><span class="av">${ic('mark',18)}</span><div class="tt"><b>Masar Copilot</b><small><i id="cpSt"></i><span id="cpProv"></span></small></div>
+ c.innerHTML=`<div class="hd"><span class="av">${ic('mark',22)}</span><div class="tt"><b>Masar Copilot</b><small><i id="cpSt"></i><span id="cpProv"></span></small></div>
   <button class="hb" id="cpNew" type="button">${ic('newc',17)}</button><button class="hb" id="cpSet" type="button" aria-expanded="false">${ic('sliders',17)}</button><button class="hb" id="cpWide" type="button">${ic('expand',17)}</button><button class="hb" id="cpX" type="button">${ic('x',17)}</button></div>
   ${BOARD_IN_PANEL?`<div class="tabs" role="tablist"><button type="button" role="tab" data-t="chat" aria-selected="true"></button><button type="button" role="tab" data-t="board" aria-selected="false"><span></span><span class="badge" id="cpBadge" hidden></span></button></div>`:''}
   <div class="settings" id="settings" hidden></div>
@@ -496,10 +496,10 @@ const DEFS=[
   inputSchema:{type:'object',properties:{group_by:{type:'array',items:{type:'string',enum:['type','runway','period','class']},maxItems:2},filters:{type:'object',description:'e.g. {"type":["A320","A20N"]} or {"period":"night"}'}}}},
  {name:'show_map',label:'Map',description:'Switch the map layer (lden, lnight, n70, diff, none) and optionally zoom to a district.',inputSchema:{type:'object',properties:{layer:{type:'string',enum:['lden','lnight','n70','diff','none']},district:{type:'string'}}}}
 ];
-function rules(mode,len){
+function rules(mode,len,qlang){
   const sids=[...new Set(D.cat.scenarios.map(s=>`${s.sid} (${s.runway})`))].join(', ');
   const dl=[...D.dist].sort((a,b)=>b.pop-a.pop).map(d=>`${d.en}|${d.ar}`).join('; ');
-  const lang=LANG==='ar'?'Answer in Arabic (clear, Saudi-friendly, professional), keeping technical terms (Lden, SID, NADP, CCO) in English, with Western digits.':'Answer in English, with a professional, precise tone.';
+  const lang=(qlang||LANG)==='ar'?'Answer in Arabic (clear, Saudi-friendly, professional), keeping technical terms (Lden, SID, NADP, CCO) in English, with Western digits.':'Answer in English, with a professional, precise tone.';
   const ln=len==='detailed'?'Length: up to about 200 words, structured and scannable.':'Length: SHORT. 25-70 words: one sentence with the answer and the key figure in bold, then at most 3 very short bullets (number, trade-off, who decides). No intro, no caveat list (one short caveat only if it changes the answer), no restating the question, no closing sentence.';
   const md={auto:'MODE AUTO: use tools for anything about Jeddah/OEJN results, options or comparisons; answer general aviation questions from general knowledge and mark them "General knowledge".',
     data:'MODE MASAR DATA: always use tools; only Masar evidence; if the tools cannot answer, say so briefly.',
@@ -631,9 +631,9 @@ const TICON={observed_scenario:'moon',published_routes:'route',climb_profiles:'c
 function splitFU(x){const m=String(x).match(/\n?\s*\**FOLLOW-?UPS?\**\s*[:：]\s*(.+)\s*$/i);if(!m)return [String(x).trim(),[]];return [String(x).slice(0,m.index).trim(),m[1].split('|').map(z=>z.trim().replace(/^[-*\d.)\s]+/,'')).filter(Boolean).slice(0,2)]}
 async function ask(text){
   text=String(text||'').trim();if(!text||busy)return;const log=$('#log');log.querySelector('.empty')?.remove();log.querySelectorAll('.fu').forEach(x=>x.remove());
-  const u=document.createElement('div');u.className='mu';u.textContent=text;log.append(u);
-  const a=document.createElement('div');a.className='ma';a.innerHTML=`<span class="av">${ic('mark',15)}</span><div class="col"><div class="work"><div class="stp"><span class="spin"></span><span>${esc(t('working'))}</span></div></div><div class="ans"></div></div>`;log.append(a);
-  const col=a.querySelector('.col'),work=col.querySelector('.work'),ansEl=col.querySelector('.ans');log.scrollTop=log.scrollHeight;
+  const u=document.createElement('div');u.className='mu';u.textContent=text;u.dir='auto';log.append(u);
+  const a=document.createElement('div');a.className='ma';a.innerHTML=`<span class="av">${ic('mark',19)}</span><div class="col"><div class="work"><div class="stp"><span class="spin"></span><span>${esc(t('working'))}</span></div></div><div class="ans"></div></div>`;log.append(a);
+  const col=a.querySelector('.col'),work=col.querySelector('.work'),ansEl=col.querySelector('.ans');const QL=/[\u0600-\u06FF]/.test(text)?'ar':/[A-Za-z]/.test(text)?'en':LANG;col.dir=QL==='ar'?'rtl':'ltr';log.scrollTop=log.scrollHeight;
   const q=$('#q');q.value='';q.style.height='auto';
   if(prov()==='off'){work.remove();ansEl.innerHTML=`<p>${esc(t('noai'))}</p>`;return}
   const mode=store.get('mode','auto'),len=store.get('len','concise');const send=$('#send');send.classList.add('stop');send.innerHTML=ic('stop');
@@ -642,7 +642,7 @@ async function ask(text){
     const st=document.createElement('div');st.className='stp';st.innerHTML=`<span class="spin"></span><span>${esc(d.label)}</span>`;work.append(st);log.scrollTop=log.scrollHeight;
     const c={name:d.name,label:d.label,input:inp,ok:true,secs:[]};calls.push(c);SECCAP=c.secs;
     try{const r=TOOLS[d.name](inp||{});res.push(r);st.innerHTML=`${ic('check',14)}<span>${esc(d.label)}</span>`;return r}catch(e){c.ok=false;c.err=e.message;st.innerHTML=`${ic('alert',14)}<span>${esc(d.label)}</span>`;throw e}finally{SECCAP=null}}}));
-  const R=rules(mode,len),P=prov();
+  const R=rules(mode,len,QL),P=prov();
   try{
     let out;const msgs=[...hist.slice(-8),{role:'user',content:text}];
     if(P==='claude')out=await sample([{role:'user',content:R},...msgs],{...(tools.length?{tools}:{cache:false}),signal:busy.signal,modelTier:len==='detailed'?'complex':'default',onText:({text:x})=>{const [b]=splitFU(x);ansEl.innerHTML=md(b,null).h;log.scrollTop=log.scrollHeight}});

@@ -2,7 +2,7 @@
 /* ---------- chat (scoped to #cp so the same CSS works inside Map 2) ---------- */
 .cp-launch{position:fixed;z-index:70;right:22px;bottom:22px;width:58px;height:58px;border-radius:50%;border:1px solid rgba(255,255,255,.9);background:linear-gradient(150deg,#1f4655,#168d9b);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 12px 30px rgba(31,70,85,.35),0 0 0 6px rgba(255,255,255,.35);transition:transform .18s ease,box-shadow .18s ease}
 .cp-launch:hover{transform:translateY(-2px);box-shadow:0 16px 36px rgba(31,70,85,.4),0 0 0 6px rgba(255,255,255,.5)}
-.cp-launch svg{width:26px;height:26px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.cp-launch svg{width:30px;height:30px;stroke:#fff;color:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .cp-launch .dot{position:absolute;top:6px;right:6px;width:11px;height:11px;border-radius:50%;background:#2ecc8f;border:2px solid #fff}
 .cp-launch[hidden]{display:none}
 [dir=rtl] .cp-launch{right:auto;left:22px}
@@ -20,7 +20,7 @@
 #cp .hd{display:flex;align-items:center;gap:10px;padding:12px 10px 12px 14px;background:linear-gradient(150deg,#1f4655,#17606d);color:#fff}
 #cp[dir=rtl] .hd{padding:12px 14px 12px 10px}
 #cp .av{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.14);display:grid;place-items:center;flex:none}
-#cp .av svg{stroke:#fff}
+#cp .av svg{stroke:#fff;color:#fff}
 #cp .hd .tt{flex:1;line-height:1.25}
 #cp .hd b{display:block;font-size:14.5px;font-weight:600}
 #cp .hd small{display:flex;align-items:center;gap:6px;font-size:11.5px;color:rgba(255,255,255,.78)}
@@ -60,7 +60,7 @@
 #cp[dir=ltr] .mu,#cp:not([dir]) .mu{align-self:flex-end}
 #cp .ma{display:flex;gap:10px;align-items:flex-start}
 #cp .ma .av{width:28px;height:28px;border-radius:8px;background:linear-gradient(150deg,#1f4655,#168d9b);margin-top:2px}
-#cp .ma .av svg{width:15px;height:15px}
+#cp .ma .av svg{width:19px;height:19px;color:#fff;stroke:#fff}
 #cp .ma .col{flex:1;display:flex;flex-direction:column;gap:7px}
 #cp .ans{font-size:14px;color:var(--ink);line-height:1.6}
 #cp .ans p{margin:.25em 0 .45em}#cp .ans ul,#cp .ans ol{margin:.25em 0 .5em;padding-inline-start:1.2em}#cp .ans li{margin:.15em 0}
