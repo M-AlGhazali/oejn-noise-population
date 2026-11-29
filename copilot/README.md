@@ -26,28 +26,51 @@ An analyst assistant for the Masar study (OEJN departures, runways 34C and 34L).
 
 ## Chat
 
-The chat opens in English. Arabic is available from the language button or from settings.
+The Copilot opens from a small launcher button in the corner. It is a panel with a new-chat button, settings, an expand toggle and a close button.
+
+**Language.** English by default; Arabic from the language button or from settings.
+
+**Scope.** It answers only questions in Masar's domain:
+
+- aircraft noise and noise metrics;
+- fuel and CO₂;
+- procedures, and climb and descent profiles;
+- runway and airspace use;
+- aircraft types and engines;
+- population exposure;
+- the SANS, GACA, ICAO, EASA and ECAC context;
+- Masar's own data and methods.
+
+Anything else gets a one-line decline with two in-scope examples.
 
 **Answer modes**
 
 | Mode | What it does |
 |---|---|
-| **Auto** (default) | Uses the tools for Masar questions and general knowledge for the rest, labelled as such. |
+| **Auto** (default) | Uses the tools for Masar questions and domain knowledge for the rest, labelled as such. |
 | **Masar data** | Uses the tools only. |
-| **General** | Answers aviation questions with no tools, for example arrivals, NADP and fuel by flight phase. Answers are labelled general knowledge. |
+| **General** | Domain knowledge with no tools, for example arrivals, NADP and fuel by flight phase. |
 
-**Answer length** is concise or detailed.
+**Answer length.** Concise or detailed.
 
-**Where Claude comes from**
+**Under each answer**
 
-- **On claude.ai** the page uses Claude through the artifact's `sample` capability, so no key is needed.
-- **Anywhere else** (for example GitHub Pages), each user can add their own Anthropic API key in settings.
-  - The key is stored only in that browser (`localStorage`).
-  - It is sent only to `api.anthropic.com`, with direct browser access.
-  - **Never put a key in this repository or in the page.**
-  - For a shared team setup, put a small server-side proxy that holds the key in front of the API instead.
+- Evidence chips for each tool that ran. Clicking one jumps to the matching card on the board.
+- A verification line: how many figures were traced to model outputs, and which ones were not (underlined).
+- A copy button.
+- Three suggested follow-up questions.
 
-Every answer shows which tools ran, with their inputs, and a verification line with the number of figures traced to model outputs.
+**AI providers**, chosen in settings:
+
+| Provider | How it connects |
+|---|---|
+| Automatic | Claude on claude.ai, otherwise the first key found |
+| Anthropic | Your own key, through the Messages API |
+| OpenAI | Your own key, through the Responses API (GPT-6.2 Sol or Astra) |
+
+- Keys are stored only in that browser (`localStorage`). They are sent only to `api.anthropic.com` or `api.openai.com`.
+- **Never put a key in this repository or in the page.** For one shared team key, put a small server-side proxy in front of the API.
+- On claude.ai the browser blocks calls to other hosts, so keys work on GitHub Pages or a local server. Claude works on claude.ai without a key.
 
 ## How the numbers are made
 

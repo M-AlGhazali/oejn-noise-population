@@ -1,31 +1,6 @@
-/* Masar Copilot drawer layout inside Map 2 (Map 2's own styles untouched) */
-#cp{position:fixed;z-index:60;top:12px;bottom:12px;left:12px;width:min(480px,calc(100vw - 24px));display:flex;flex-direction:column;
- background:linear-gradient(155deg,rgba(239,248,248,.95),rgba(219,236,238,.94) 60%,rgba(207,228,231,.94));border:1px solid rgba(255,255,255,.8);
- border-radius:14px;box-shadow:0 18px 50px rgba(40,75,94,.25);backdrop-filter:blur(22px) saturate(125%);color:#1f4655;
- font:14.5px/1.55 Inter,"IBM Plex Sans Arabic","Segoe UI",system-ui,sans-serif;overflow:hidden}
-#cp[dir=rtl]{font-family:"IBM Plex Sans Arabic",Inter,"Segoe UI",system-ui,sans-serif}
-#cp[hidden]{display:none}
-#cp-open{position:fixed;z-index:59;left:16px;bottom:16px;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid rgba(255,255,255,.85);border-radius:999px;
- background:rgba(247,252,252,.92);color:#1f4655;font:600 13.5px Inter,"IBM Plex Sans Arabic","Segoe UI",sans-serif;box-shadow:0 8px 28px rgba(40,75,94,.2);backdrop-filter:blur(16px);cursor:pointer}
-#cp-open svg{color:#168d9b}#cp-open:hover{background:#fff}
-#cp-open[hidden]{display:none}
-#cp .cp-head{display:flex;align-items:center;gap:10px;padding:10px 10px 0 14px;flex-wrap:wrap}
-#cp[dir=rtl] .cp-head{padding:10px 14px 0 10px}
-#cp .cp-mark{width:32px;height:32px;border-radius:50%;border:1px solid #6e93a1;display:grid;place-items:center;color:#168d9b}
-#cp .cp-tt b{display:block;font-size:12px;letter-spacing:.16em;color:#173b4b}#cp .cp-tt b span{font-weight:500;letter-spacing:0;color:#456575}
-#cp .cp-tt small{display:block;font-size:9.5px;letter-spacing:.14em;color:#456575}
-#cp .cp-tabs{display:flex;gap:3px;margin-inline-start:auto;padding:3px;border-radius:8px;background:rgba(255,255,255,.5)}
-#cp .cp-tabs button{min-height:30px;padding:0 10px;border:0;border-radius:6px;background:transparent;cursor:pointer;font-size:12.5px;font-weight:500;color:#547a88;display:inline-flex;align-items:center;gap:5px}
-#cp .cp-tabs button[aria-selected=true]{background:#fff;color:#1f4655;box-shadow:0 2px 7px rgba(54,87,104,.1)}
-#cp-badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:999px;background:#c0392b;color:#fff;font-style:normal;font-size:11px;line-height:18px}
-#cp-badge[hidden]{display:none}
-#cp-close{width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#2d5665;display:grid;place-items:center;cursor:pointer}
-#cp-close:hover{background:rgba(255,255,255,.7)}
-#cp .cp-pane{flex:1;min-height:0;overflow-y:auto;padding:10px}
-#cp .cp-pane[hidden]{display:none}
-#cp #chatHost{padding:10px;overflow:hidden}
-#cp #chatHost .cp{border-radius:12px}
-#cp #board{padding:0 0 20px}
-#cp .cards{grid-template-columns:minmax(0,1fr)}
-@media(max-width:600px){#cp{top:0;bottom:0;left:0;width:100vw;border-radius:0}}
-#cp .cp-bar .t{display:none}
+/* Map 2 placement: launcher and panel on the left, away from Map 2's own right-hand panels */
+.cp-launch{right:auto;left:22px}
+#cp{right:auto;left:22px;transform-origin:bottom left}
+#cp .bpane .sec{box-shadow:none;border:1px solid #dbe7ea;background:#fff}
+#cp .bpane .cards{grid-template-columns:minmax(0,1fr)}
+@media(max-width:600px){.cp-launch{left:16px}}
