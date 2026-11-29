@@ -22,12 +22,14 @@ const IP={send:'<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',stop:'<rect x="7"
  x:'<path d="M6 6l12 12M18 6 6 18"/>',fuel:'<path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/>',wave:'<path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 11v2"/>'};
 const ic=(n,s=18)=>`<svg class="i" viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true">${IP[n]||''}</svg>`;
 const store={get:(k,d)=>{try{const v=localStorage.getItem('masar.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem('masar.'+k,JSON.stringify(v))}catch(e){}},del:k=>{try{localStorage.removeItem('masar.'+k)}catch(e){}}};
+// Team proxy URL (copilot/proxy, holds the OpenAI key server-side). Paste the Worker URL here; it is not a secret.
+const TEAM_PROXY='';
 let LANG=store.get('lang','en');
 const TX={
  en:{open:'Open Masar Copilot',nchat:'New chat',expand:'Expand',collapse:'Collapse',close:'Close',settings:'Settings',tab_chat:'Chat',tab_board:'Board',
   scope:['Noise','Fuel & CO₂','Climb profiles','Aircraft types','Routes & limits','Residents'],evidence:'Evidence',working:'Working on it',
   set_prov:'AI provider',p_auto:'Automatic',p_anth:'Anthropic · Claude',p_oai:'OpenAI',set_okey:'OpenAI API key',okey_ph:'sk-…',set_omodel:'OpenAI model',om_sol:'GPT-6.2 Sol · everyday',om_astra:'GPT-6.2 Astra · deepest',
-  prov_oai:'OpenAI · API key',fine:'Figures verified against model outputs.',
+  prov_oai:'OpenAI · API key',prov_team:'OpenAI · Masar',fine:'Figures verified against model outputs.',
   key_note2:'Keys are kept only in this browser and sent only to the provider (api.anthropic.com or api.openai.com). Never put a key in the repository or the page. On claude.ai, Claude needs no key.',
 brandSub:'COPILOT · JEDDAH OEJN',pill:'1 OCT 2026 · {n} DEPARTURES · 48 SIMULATED',lang:'العربية',copilot:'Copilot',
   prov_claude:'Claude · claude.ai',prov_key:'Claude · API key',prov_off:'Not connected',
@@ -67,7 +69,7 @@ brandSub:'COPILOT · JEDDAH OEJN',pill:'1 OCT 2026 · {n} DEPARTURES · 48 SIMUL
  ar:{open:'افتح مسار Copilot',nchat:'محادثة جديدة',expand:'توسيع',collapse:'تصغير',close:'إغلاق',settings:'الإعدادات',tab_chat:'المحادثة',tab_board:'النتائج',
   scope:['الضجيج','الوقود و CO₂','ملفات الصعود','أنواع الطيارات','المسارات والقيود','السكان'],evidence:'الأدلة',working:'جاري العمل',
   set_prov:'مزوّد الذكاء الاصطناعي',p_auto:'تلقائي',p_anth:'Anthropic · Claude',p_oai:'OpenAI',set_okey:'مفتاح OpenAI API',okey_ph:'sk-…',set_omodel:'نموذج OpenAI',om_sol:'GPT-6.2 Sol · يومي',om_astra:'GPT-6.2 Astra · أعمق',
-  prov_oai:'OpenAI · مفتاح API',fine:'الأرقام متحقق منها من مخرجات النماذج.',
+  prov_oai:'OpenAI · مفتاح API',prov_team:'OpenAI · مسار',fine:'الأرقام متحقق منها من مخرجات النماذج.',
   key_note2:'المفاتيح تنحفظ في هذا المتصفح فقط وتنرسل للمزوّد فقط (api.anthropic.com أو api.openai.com). لا تحط أي مفتاح في الريبو أو الصفحة. على claude.ai ما يحتاج Claude مفتاح.',
 brandSub:'COPILOT · مطار جدة',pill:'1 أكتوبر 2026 · {n} إقلاع مرصود · 48 محاكى',lang:'English',copilot:'Copilot',
   prov_claude:'Claude · claude.ai',prov_key:'Claude · مفتاح API',prov_off:'غير متصل',
@@ -569,13 +571,14 @@ async function apiLoop(system,msgs,tools,signal){
   }
   return {text:'—',truncated:true};
 }
-async function openaiLoop(system,msgs,tools,signal){
-  const key=store.get('okey',''),model=store.get('omodel','gpt-6.2-sol');
+async function openaiLoop(system,msgs,tools,signal,team){
+  const key=store.get('okey',''),model=team?'gpt-6.2-sol':store.get('omodel','gpt-6.2-sol');
+  const url=team?TEAM_PROXY:'https://api.openai.com/v1/responses',hd={'content-type':'application/json',...(team?{}:{authorization:'Bearer '+key})};
   const tl=tools.map(x=>({type:'function',name:x.name,description:x.description,parameters:x.inputSchema||{type:'object',properties:{}}}));
   let prev=null,next=msgs.map(m=>({role:m.role,content:m.content}));
   for(let round=0;round<8;round++){
     const body={model,instructions:system,input:next,...(tl.length?{tools:tl}:{}),...(prev?{previous_response_id:prev}:{})};
-    let r;try{r=await fetch('https://api.openai.com/v1/responses',{method:'POST',signal,headers:{'content-type':'application/json',authorization:'Bearer '+key},body:JSON.stringify(body)})}
+    let r;try{r=await fetch(url,{method:'POST',signal,headers:hd,body:JSON.stringify(body)})}
     catch(e){throw {code:signal?.aborted?'cancelled':'network',message:String(e)}}
     if(!r.ok){const e=await r.json().catch(()=>({}));throw {code:r.status===401||r.status===403?'bad_key':r.status===429?'rate_limited':'upstream_error',message:e.error?.message||String(r.status)}}
     const d=await r.json();prev=d.id;const out=d.output||[];
@@ -589,8 +592,8 @@ async function openaiLoop(system,msgs,tools,signal){
 }
 let sample=null;const hist=[];let busy=null;
 function prov(){const p=store.get('provider','auto');
-  if(p==='anthropic')return store.get('apikey','')?'key':'off';if(p==='openai')return store.get('okey','')?'oai':'off';
-  return sample?'claude':store.get('apikey','')?'key':store.get('okey','')?'oai':'off'}
+  if(p==='anthropic')return store.get('apikey','')?'key':'off';if(p==='openai')return store.get('okey','')?'oai':TEAM_PROXY?'team':'off';
+  return sample?'claude':store.get('apikey','')?'key':store.get('okey','')?'oai':TEAM_PROXY?'team':'off'}
 function paintHead(){
   const c=$('#cp');if(!c)return;const p=prov();$('#cpProv').textContent=t('prov_'+p);$('#cpSt').className=p==='off'?'off':'';$('#cpDot').style.background=p==='off'?'#f0b44c':'#2ecc8f';
   const L=[['cpNew','nchat'],['cpSet','settings'],['cpWide',c.classList.contains('wide')?'collapse':'expand'],['cpX','close']];for(const [id,k] of L){const b=$('#'+id);b.title=t(k);b.setAttribute('aria-label',t(k))}
@@ -643,7 +646,7 @@ async function ask(text){
   try{
     let out;const msgs=[...hist.slice(-8),{role:'user',content:text}];
     if(P==='claude')out=await sample([{role:'user',content:R},...msgs],{...(tools.length?{tools}:{cache:false}),signal:busy.signal,modelTier:len==='detailed'?'complex':'default',onText:({text:x})=>{const [b]=splitFU(x);ansEl.innerHTML=md(b,null).h;log.scrollTop=log.scrollHeight}});
-    else if(P==='key')out=await apiLoop(R,msgs,tools,busy.signal);else out=await openaiLoop(R,msgs,tools,busy.signal);
+    else if(P==='key')out=await apiLoop(R,msgs,tools,busy.signal);else out=await openaiLoop(R,msgs,tools,busy.signal,P==='team');
     let raw=String(out.text);if(P==='claude'&&calls.length){const parts=raw.split(/\n\s*\n/);raw=parts.join('\n\n')}
     const [body,fu]=splitFU(raw);
     const src=[...numsIn(R),...numsIn(text),...collect(res,[]),...hist.flatMap(h=>numsIn(h.content))];
