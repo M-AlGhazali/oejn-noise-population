@@ -662,7 +662,7 @@ async function ask(text){
     hist.push({role:'user',content:text},{role:'assistant',content:body});
   }catch(e){work.remove();
     if(e&&e.code==='cancelled')ansEl.innerHTML=e.text?md(splitFU(e.text)[0],null).h:`<p class="errline" style="color:var(--mut)">${esc(t('stopped'))}</p>`;
-    else{ansEl.innerHTML=(e&&e.text?md(splitFU(e.text)[0],null).h:'')+`<p class="errline">${esc(t(ERRK[e&&e.code]||'e_generic'))}</p>`;if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed','tools_unavailable'].includes(e&&e.code)){sample=null;paintHead()}}
+    else{ansEl.innerHTML=(e&&e.text?md(splitFU(e.text)[0],null).h:'')+`<p class="errline">${esc(t(ERRK[e&&e.code]||'e_generic'))}</p>`+(e&&e.message?`<p class="errline" style="color:var(--mut);font-size:12px">${esc(String(e.message).slice(0,240))}</p>`:'');console.error('Masar copilot',e);if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed','tools_unavailable'].includes(e&&e.code)){sample=null;paintHead()}}
   }finally{busy=null;send.classList.remove('stop');send.innerHTML=ic('send');paintHead();log.scrollTop=log.scrollHeight}
 }
 function mountChat(){
