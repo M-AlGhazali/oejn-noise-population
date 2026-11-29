@@ -23,7 +23,7 @@ const IP={send:'<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',stop:'<rect x="7"
 const ic=(n,s=18)=>`<svg class="i" viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true">${IP[n]||''}</svg>`;
 const store={get:(k,d)=>{try{const v=localStorage.getItem('masar.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem('masar.'+k,JSON.stringify(v))}catch(e){}},del:k=>{try{localStorage.removeItem('masar.'+k)}catch(e){}}};
 // Team proxy URL (copilot/proxy, holds the OpenAI key server-side). Paste the Worker URL here; it is not a secret.
-const TEAM_PROXY='';
+const TEAM_PROXY='https://masar-copilot.masar-maha.workers.dev';
 let LANG=store.get('lang','en');
 const TX={
  en:{open:'Open Masar Copilot',nchat:'New chat',expand:'Expand',collapse:'Collapse',close:'Close',settings:'Settings',tab_chat:'Chat',tab_board:'Board',

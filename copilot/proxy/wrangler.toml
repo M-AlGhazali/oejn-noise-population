@@ -1,6 +1,8 @@
 name = "masar-copilot"
 main = "worker.js"
 compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
 
 # 20 requests per minute per visitor IP (one answer uses 1-4 requests).
 [[ratelimits]]
