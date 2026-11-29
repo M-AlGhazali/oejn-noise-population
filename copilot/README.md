@@ -1,0 +1,73 @@
+# Masar Copilot
+
+An analyst assistant for the Masar study (OEJN departures, runways 34C and 34L). You ask a question in Arabic or English. The Copilot runs the team's models through a set of tools, draws the result on the map, and answers with numbers and an explanation. It also says who owns each decision.
+
+- **Standalone page:** [`site/`](site). On claude.ai it runs as an artifact, where the chat uses Claude through the page's `sample` capability.
+- **Inside Map 2:** [`../map2-copilot/`](../map2-copilot). It is a copy of the team's Map 2 with the Copilot as a drawer that draws on the 3D scene. On GitHub Pages the map, the scenario lab, the route comparison and the constraint prices all work. The chat itself needs claude.ai, so the drawer links to the standalone page.
+
+## What it can answer
+
+| Tool | Question it answers | Evidence |
+|---|---|---|
+| `observed_scenario` | What if a share of the night departures moved to the day, or A320 / A321 / B737-800 became A320neo / A321neo / 737 MAX 8? | 208 departures observed on 1 Oct 2026 (Doc 29). Fuel from OpenAP on the recorded tracks |
+| `published_routes` | 34C or 34L for the same exit? A320, A20N or B77W? | the 48 simulated departures of the team's Scenario generator |
+| `constraint_prices` | What does a published altitude or speed limit cost in fuel, time and residents? | 84 extra simulated departures, each with one limit removed (same generator) |
+| `protect_district` | Which options keep a district under X dB at night (or over the day)? | searches about 300 combinations of the observed-day levers |
+| `district_ranking` | Which districts are most exposed? | 170 Jeddah districts (National Address boundaries) |
+| `observed_summary` | Facts by aircraft type, runway, period or class | aggregated tables; groups under 3 departures are withheld |
+
+**Rules the Copilot follows:**
+
+- **Numbers come from tools only.** Claude never writes a number of its own. After each answer, the page checks every number against the tool results and the knowledge base ([`build/kb.md`](build/kb.md)), and underlines any number it cannot trace.
+- **Only real levers.** The levers are the runway, the published limits, the time of day and the fleet. A SID is tied to its destination, so the Copilot never suggests switching a flight's SID.
+- **Capacity is not modelled.** The Copilot gives no capacity numbers.
+
+## How the numbers are made
+
+- **Observed-day engine.** The engine starts from the per-flight SEL and LAmax grids of the Doc 29 run (250 m grid), summed by aircraft class (narrowbody, widebody) and by period.
+  - Re-fleeted types are re-modelled on the same recorded track.
+  - Population is binned in 62.5 m steps inside each grid cell, and levels are interpolated bilinearly, as the full model does.
+  - **Reproducing the published baseline:** within about 1%.
+  - **Check of two scenarios against full-resolution recomputations** ([`build/verify.py`](build/verify.py)):
+
+    | Scenario | Residents at Lden ≥ 55 dB: engine | Full model |
+    |---|---|---|
+    | 50% of night widebody departures moved to the day | 99,829 | 99,835 |
+    | All A320 → A320neo | 105,941 | 105,874 |
+
+  - Scenario results are reported as the full-model baseline plus the engine's change.
+- **Fuel on recorded tracks** ([`build/fuel_obs.py`](build/fuel_obs.py)). OpenAP with ERA5 wind (the team's A3/A4 method), plus the take-off roll, up to 10,000 ft, at a take-off mass of 70, 80 or 90% of MTOW. The A320 median is 549 kg, against 643 kg for the simulated published route.
+- **Constraint prices** ([`build/constraints.py`](build/constraints.py)). These are the team's `tools/scenarios/generate_scenarios.py` runs with one published limit removed. Example for an A320:
+  - the 9,000 ft limit on EGPOB 2W costs 585 kg;
+  - the 6,000 ft limit at JN276 costs 72 kg.
+
+  These are prices, not recommendations: limits protect separation.
+
+## Rebuild
+
+The scripts expect this layout in one working folder (paths are at the top of each script):
+
+```
+./oejn-noise-population      this repo (data/inputs/ holds the evaluation inputs, not in git)
+./team2                      clone of M-AlGhazali/Research-and-Innovation-department-SANS-project
+./era5                       A4 ERA5 files (era5t_oejn_2026-10-01_surface.nc, _pressure.nc)
+./dl/sa/repo                 clone of homaily/Saudi-Arabia-Regions-Cities-and-Districts
+./work                       scratch
+```
+
+```bash
+python copilot/build/run_base.py base <identity csv>       # Doc 29 run with per-flight grids
+python copilot/build/prep_swap.py && python copilot/build/run_base.py swap ./work/swap_inp/identity_swap.csv
+python copilot/build/fuel_obs.py                           # fuel on recorded tracks
+python copilot/build/constraints.py                        # constraint variants
+python copilot/build/static_layers.py && python copilot/build/catalog.py && python copilot/build/observed.py
+python copilot/build/verify.py                             # independent check
+python copilot/build/build_map2.py ./team2/map-2 ./oejn-noise-population/map2-copilot
+```
+
+## Data and licences
+
+- **Observed day:** aggregates of the Wingbits evaluation sample (via A2). No flight ids, times, registrations or tracks are in `site/data/`.
+- **Districts:** National Address boundaries (maps.address.gov.sa), via [homaily/Saudi-Arabia-Regions-Cities-and-Districts](https://github.com/homaily/Saudi-Arabia-Regions-Cities-and-Districts) (GPL-2.0).
+- **Other sources:** as in the main README (EASA ANP 2.3, ECAC Doc 29, WorldPop, OpenAP, ERA5, OpenStreetMap).
+- **Map 2:** copied unchanged from the team repository (`map2-copilot/SOURCE.json` lists the SHA-256 of each copied file). Two small asserted patches are applied: `studio.js` exposes the scene, and `index.html` loads the drawer.
