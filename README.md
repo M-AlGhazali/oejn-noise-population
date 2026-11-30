@@ -112,10 +112,10 @@ Details: [`map3d/README.md`](map3d/README.md).
 
 ## Masar Copilot
 
-An assistant that answers questions on noise, fuel and residents with the models above. It builds options from real levers: runway, published limits, time of day and fleet. It draws each option on the map, and every number in its answer is traced to a tool result.
+An assistant that answers questions on noise, fuel, local air quality (NOx from departures) and residents with the models above. It builds options from real levers: runway, published limits, time of day and fleet. It draws each option on the map, and every number in its answer is traced to a tool result.
 
 - **[Map 2 + Copilot](https://m40aha.github.io/oejn-noise-population/map2-copilot/)**: the team's 3D Map 2 with the Copilot drawer (map, scenario lab, route comparison, constraint prices).
-- The chat itself runs on claude.ai, where it uses Claude through the artifact's `sample` capability.
+- The chat runs on claude.ai with Claude, and on GitHub Pages through a small proxy ([`copilot/proxy`](copilot/proxy)) that keeps the OpenAI key server-side.
 - Method, checks and rebuild: [`copilot/README.md`](copilot/README.md).
 
 ## Limitations

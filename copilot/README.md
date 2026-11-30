@@ -10,11 +10,12 @@ An analyst assistant for the Masar study (OEJN departures, runways 34C and 34L).
 | Tool | Question it answers | Evidence |
 |---|---|---|
 | `observed_scenario` | What if a share of the night departures moved to the day, or A320 / A321 / B737-800 became A320neo / A321neo / 737 MAX 8? | 208 departures observed on 1 Oct 2026 (Doc 29). Fuel from OpenAP on the recorded tracks |
+| `air_quality` | How much NOx, CO, HC and PM do departures emit near the airport, and which districts get the most NOx? | 206 departures of 1 Oct 2026: ICAO engine data, Boeing Fuel Flow Method 2 on the recorded tracks, Gaussian plume with ERA5 wind |
 | `published_routes` | 34C or 34L for the same exit? A320, A20N or B77W? | the 48 simulated departures of the team's Scenario generator |
 | `constraint_prices` | What does a published altitude or speed limit cost in fuel, time and residents? | 84 extra simulated departures, each with one limit removed (same generator) |
 | `protect_district` | Which options keep a district under X dB at night (or over the day)? | searches about 300 combinations of the observed-day levers |
 | `climb_profiles` | Do real climbs match the published profile? Distance and time to 10,000 ft, level-offs | catalogue profiles + recorded climbs by type and runway (median and inter-quartile range) |
-| `recommend_options` | What works best for night noise, day noise, fuel or a balance? | 8 observed-day options ranked by the goal, plus the published limits with the largest fuel price |
+| `recommend_options` | What works best for night noise, day noise, fuel, air quality or a balance? | 10 observed-day options (including single-engine taxi) ranked by the goal, plus the published limits with the largest fuel price |
 | `district_ranking` | Which districts are most exposed? | 170 Jeddah districts (National Address boundaries) |
 | `observed_summary` | Facts by aircraft type, runway, period or class | aggregated tables; groups under 3 departures are withheld |
 
@@ -93,6 +94,17 @@ Anything else gets a one-line decline with two in-scope examples.
 
   These are prices, not recommendations: limits protect separation.
 
+- **Local air quality** ([`build/laq.py`](build/laq.py), [`build/laq_out.py`](build/laq_out.py)).
+  - **Emissions:** the departure part of the ICAO LTO cycle, up to 3,000 ft above the airport.
+    - **Taxi-out:** 13 minutes at ICAO idle. This is half of the ICAO 26-minute LTO taxi time, because taxi times are not in the data.
+    - **Take-off roll:** OpenAP take-off fuel flow with the ICAO take-off emission indices.
+    - **Climb on the recorded track:** OpenAP fuel flow with ERA5 wind, and NOx, CO and HC by the Boeing Fuel Flow Method 2 using ICAO Engine Emissions Databank indices.
+  - **Day total:** 3,136 kg NOx from 206 departures.
+  - **Check against the ICAO certification LTO:** the departure part per type gives a ratio of observed to ICAO of 0.70–0.84. This is expected, because real departures use less than full certification thrust.
+  - **Dispersion:** a Gaussian plume with ground reflection, using hourly ERA5 10 m wind, Pasquill-Gifford stability from wind speed and day or night, and Briggs urban dispersion coefficients. Each plume reaches only as far as the air travels within its hour. The result is the 24-hour mean NOx added by departures, in µg/m³.
+  - **Not included:** arrivals, APU, ground vehicles and background air. The result is NOx, not NO₂, and is not a check against legal limits.
+  - **Levers in the engine:** single-engine taxi (assumed 30% less taxi NOx), re-fleet, and time of day. Time of day changes dispersion only.
+
 ## Rebuild
 
 The scripts expect this layout in one working folder (paths are at the top of each script):
@@ -111,6 +123,7 @@ python copilot/build/prep_swap.py && python copilot/build/run_base.py swap ./wor
 python copilot/build/fuel_obs.py                           # fuel on recorded tracks
 python copilot/build/constraints.py                        # constraint variants
 python copilot/build/static_layers.py && python copilot/build/catalog.py && python copilot/build/observed.py && python copilot/build/climb_obs.py
+python copilot/build/laq.py && python copilot/build/laq_out.py   # local air quality
 python copilot/build/verify.py                             # independent check
 python copilot/build/build_map2.py ./team2/map-2 ./oejn-noise-population/map2-copilot
 ```

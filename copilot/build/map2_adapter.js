@@ -2,7 +2,9 @@
 // Scene frame of Map 2: x = km east of data.origin.utm, z = km south of it (see map-2/noise-layer.mjs).
 const M={layer:'lden',grid:null,routes:[],foot:[],hiDist:[],labels:[],scenario:null,useScenario:false,cat:null};
 let OV=null;
-function gridColor(layer,v){if(!isFinite(v)||Math.abs(v)<0.3)return null;const k=Math.min(1,Math.abs(v)/4);return v<0?[26,138,74,60+k*170]:[214,38,28,60+k*170]}
+const NOXR=[[244,235,199],[236,190,120],[214,128,72],[163,72,96],[96,42,110]];
+function noxAt(k){const x=k*(NOXR.length-1),i=Math.min(NOXR.length-2,Math.floor(x)),f=x-i;return NOXR[i].map((a,j)=>Math.round(a+(NOXR[i+1][j]-a)*f))}
+function gridColor(layer,v){if(layer==='nox'){if(!(v>=0.1))return null;const k=Math.min(1,(Math.log10(v)+1)/3);return [...noxAt(k),Math.min(215,60+k*170)]}if(!isFinite(v)||Math.abs(v)<0.3)return null;const k=Math.min(1,Math.abs(v)/4);return v<0?[26,138,74,60+k*170]:[214,38,28,60+k*170]}
 function ov(){
   const T=window.map2&&window.map2.three;if(!T||!D.pop)return null;if(OV)return OV;
   const {THREE,scene,origin}=T,dx=(D.pop.arp_utm[0]-origin[0])/1000,dy=(D.pop.arp_utm[1]-origin[1])/1000,S=(x,y)=>[x+dx,-(y+dy)];
@@ -13,8 +15,8 @@ function ov(){
   const lines=new THREE.Group();lines.renderOrder=5;scene.add(lines);
   return (OV={THREE,S,cvs,tex,plane,lines});
 }
-function paintDiff(o){const n=D.n,g=o.cvs.getContext('2d'),im=g.createImageData(n,n);
-  for(let iy=0;iy<n;iy++)for(let ix=0;ix<n;ix++){const c=gridColor('diff',M.grid[iy*n+ix]);if(!c)continue;const k=((n-1-iy)*n+ix)*4;im.data[k]=c[0];im.data[k+1]=c[1];im.data[k+2]=c[2];im.data[k+3]=c[3]}
+function paintDiff(o,layer,arr){const n=D.n,g=o.cvs.getContext('2d'),im=g.createImageData(n,n);
+  for(let iy=0;iy<n;iy++)for(let ix=0;ix<n;ix++){const c=gridColor(layer,arr[iy*n+ix]);if(!c)continue;const k=((n-1-iy)*n+ix)*4;im.data[k]=c[0];im.data[k+1]=c[1];im.data[k+2]=c[2];im.data[k+3]=c[3]}
   g.putImageData(im,0,0);o.tex.needsUpdate=true}
 function clear(g){for(const c of [...g.children]){g.remove(c);c.traverse?.(x=>{x.geometry?.dispose();if(x.material){x.material.map?.dispose();x.material.dispose()}})}}
 function tag(o,text,sub,color,pos){
@@ -50,12 +52,16 @@ let pending=false;
 function draw(){
   const o=ov();if(!o){if(!pending){pending=true;window.addEventListener('map2ready',()=>{pending=false;draw()},{once:true});setTimeout(()=>{pending=false;draw()},1500)}return}
   const m2=window.map2;
-  if(M.layer==='diff'&&M.grid){paintDiff(o);o.plane.visible=true;m2.noise.setVisible(false)}
+  if(M.layer==='diff'&&M.grid){paintDiff(o,'diff',M.grid);o.plane.visible=true;m2.noise.setVisible(false)}
+  else if(M.layer==='nox'){paintDiff(o,'nox',M.aq||baseline().C);o.plane.visible=true;m2.noise.setVisible(false)}
   else{o.plane.visible=false;if(['lden','lnight','n70'].includes(M.layer)){m2.noise.setVisible(true);m2.noise.setMetric(M.layer)}else m2.noise.setVisible(false)}
   rings(o);
   const multi=M.routes.length>1;
   if(multi){M.catShown=null;try{m2.scenario.setMode(false)}catch(e){}}
   else if(M.cat&&M.cat!==M.catShown){M.catShown=M.cat;try{m2.scenario.setMode(true);m2.scenario.select(M.cat.runway,M.cat.sid,M.cat.aircraft).catch(()=>{})}catch(e){}}
 }
-function setLayer(l){M.layer=l;draw()}
+function setLayer(l){M.layer=l;draw();let el=document.getElementById('cpNoxLeg');
+  if(l!=='nox'){if(el)el.hidden=true;return}
+  if(!el){el=document.createElement('div');el.id='cpNoxLeg';el.style.cssText='position:fixed;left:484px;top:164px;z-index:40;background:rgba(255,255,255,.94);border:1px solid #d5e3e8;border-radius:12px;padding:10px 12px;font:12px/1.4 Inter,"IBM Plex Sans Arabic",sans-serif;color:#1f3b47;box-shadow:0 6px 24px rgba(15,40,52,.12);width:230px';document.body.append(el)}
+  el.hidden=false;el.innerHTML=`<div style="font-weight:600;margin-bottom:6px">${esc(t('lg_nox'))}</div><div style="height:8px;border-radius:4px;background:linear-gradient(90deg,${NOXR.map(c=>`rgb(${c})`).join(',')})"></div><div style="display:flex;justify-content:space-between;margin-top:4px;color:#547a88"><span>0.1</span><span>1</span><span>10</span><span>100</span></div>`}
 function buildGrid(){}function legend(){}function fit(){}function reset(){}function paintLayers(){}
