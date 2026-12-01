@@ -65,11 +65,11 @@ function setupModeMenu(select, onChange) {
 function setupCleanup() {
   const airport = document.getElementById('airport');
   if (airport) airport.title = 'Drag to orbit · right-drag to pan · scroll to zoom';
-  // Flight card only while an aircraft is playing.
+  // Flight card while a route has started (playing, paused or scrubbed); hidden again once it is back at 0 and stopped.
   const viewport = document.getElementById('viewport');
   const sync = () => {
     const states = window.map2?.getState?.() ?? {};
-    viewport?.classList.toggle('mx-flying', Object.values(states).some((s) => s.playing));
+    viewport?.classList.toggle('mx-flying', Object.values(states).some((s) => s.playing || s.elapsed > 0));
   };
   sync();
   setInterval(sync, 500);
@@ -79,7 +79,10 @@ function setupSettings() {
   const bar = document.querySelector('.view-controls');
   const altitude = document.querySelector('.altitude-control');
   if (!bar || !altitude) return;
-  const gear = el('button', { id: 'mx-settings', textContent: '⚙', title: 'Settings' });
+  const gear = el('button', { id: 'mx-settings', title: 'Settings' });
+  // Inline SVG, not the "⚙" glyph, which some platforms draw as a colour emoji.
+  gear.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    + '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
   gear.setAttribute('aria-label', 'Settings');
   gear.setAttribute('aria-expanded', 'false');
   const pop = el('div', { className: 'mx-pop', hidden: true }, altitude);

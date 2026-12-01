@@ -328,6 +328,8 @@ function draw(){
   else if(M.layer==='nox'){paintDiff(o,'nox',M.aq||baseline().C);o.plane.visible=true;m2.noise.setVisible(false)}
   else{o.plane.visible=false;if(['lden','lnight','n70'].includes(M.layer)){m2.noise.setVisible(true);m2.noise.setMetric(M.layer)}else m2.noise.setVisible(false)}
   rings(o);
+  // Never switch the flight mode while the presenter is on the Dashboard; the drawing above stays and shows when they leave it.
+  if(document.querySelector('.observed-mode select')?.value==='dashboard')return;
   const multi=M.routes.length>1;
   if(multi){M.catShown=null;try{m2.scenario.setMode(false)}catch(e){}}
   else if(M.cat&&M.cat!==M.catShown){M.catShown=M.cat;try{m2.scenario.setMode(true);m2.scenario.select(M.cat.runway,M.cat.sid,M.cat.aircraft).catch(()=>{})}catch(e){}}
@@ -364,15 +366,16 @@ window.cpEngine.demoAnswer=(text,tools=[],question)=>{
   const a=document.createElement('div');a.className='ma';a.innerHTML=`<span class="av">${ic('mark',19)}</span><div class="col"><div class="ans"></div></div>`;
   const col=a.querySelector('.col'),QL=/[؀-ۿ]/.test(text)?'ar':'en',calls=[],res=[];col.dir=QL==='ar'?'rtl':'ltr';
   for(const x of tools){const [name,args]=Array.isArray(x)?x:[x,{}],d=DEFS.find(d=>d.name===name),c={name,label:d?d.label:name,input:args,ok:true,secs:[]};calls.push(c);SECCAP=c.secs;
-    try{res.push(TOOLS[name](args))}catch(e){c.ok=false;c.err=e.message}finally{SECCAP=null}}
-  const [body,fu]=splitFU(text),r=md(body,[...numsIn(rules('auto','concise',QL)),...numsIn(question||''),...collect(res,[])]);col.querySelector('.ans').innerHTML=r.h;
+    try{const r=TOOLS[name](args);c.res=r;res.push(r)}catch(e){c.ok=false;c.err=e.message}finally{SECCAP=null}}
+  const ok=calls.filter(c=>c.ok),[full,fu]=splitFU(text),{body,tradeoff}=ok.length?splitTradeoff(full):{body:full,tradeoff:''};
+  const src=[...numsIn(rules('auto','concise',QL)),...numsIn(question||''),...collect(res,[])],r=md(body,src),rt=md(tradeoff,src);r.tot+=rt.tot;r.untr+=rt.untr;col.querySelector('.ans').innerHTML=r.h;
   if(calls.length){const ev=document.createElement('div');ev.className='ev';ev.innerHTML=calls.map((c,i)=>`<button type="button" class="evc${c.ok?'':' err'}" data-i="${i}">${ic(TICON[c.name]||'tool',13)}${esc(c.label)}${c.ok&&c.secs.length?ic('ext',12):''}</button>`).join('');
     ev.onclick=e=>{const b=e.target.closest('.evc'),c=b&&calls[+b.dataset.i];if(!c||!c.ok||!c.secs.length)return;openTab('board');c.secs[0].scrollIntoView({behavior:'smooth',block:'start'})};col.append(ev)}
   const meta=document.createElement('div');meta.className='meta';
   meta.innerHTML=`${r.tot?(r.untr?`<span class="vf warn">${ic('alert',14)}${esc(t('v_warn',{u:r.untr,n:r.tot}))}</span>`:`<span class="vf">${ic('check',14)}${esc(r.tot===1?t('v_ok1'):t('v_ok',{n:r.tot}))}</span>`):''}<span class="sp"></span><button class="mb" type="button" title="${esc(t('copy'))}" aria-label="${esc(t('copy'))}">${ic('copy',14)}</button>`;
-  col.append(meta);const dec=decisionStrip(calls.filter(c=>c.ok).map(c=>c.name),body,res);if(dec)col.insertAdjacentHTML('beforeend',dec);
+  col.append(meta);const dec=decisionStrip(ok,tradeoff?inlineH(rt.h):'');if(dec)col.insertAdjacentHTML('beforeend',dec);
   if(fu.length){const f=document.createElement('div');f.className='fu';f.innerHTML=fu.map(x=>`<button type="button">${esc(x)}</button>`).join('');f.onclick=e=>{const b=e.target.closest('button');if(b)ask(b.textContent)};col.append(f)}
-  log.append(a);hist.push({role:'user',content:question||'demo'},{role:'assistant',content:body});return {traced:r.tot-r.untr,total:r.tot}};
+  log.append(a);return {traced:r.tot-r.untr,total:r.tot}}; // not added to hist: a console demo answer is never sent to the model
 
 /* ============ Map 2 Copilot bar (spec 6.2): a glass input bar at the bottom centre of #viewport, between the player and
    speed pills (extras/bottom-row.js). The answer card, the evidence board ("Details") and the settings rise above it. ============ */
@@ -727,7 +730,6 @@ RULES
 7. Link to SANS goals from the knowledge base when relevant (CO2 to the 30% by 2032 goal, noise to the CAESP noise pillar); never claim progress.
 8. Format: answer first, in one sentence. Use **bold** only for the key figure. Put details on the board, not in the text. No greetings, no apologies, no emojis, no headings.
 9. End every in-scope answer with one final line exactly in this form: FOLLOWUPS: <question> | <question>  (two follow-up questions of at most 7 words each, in the answer language).
-
 10. Runway questions: the runway choice depends on wind direction, arrivals on the other runway, taxi distance, traffic balance and wake separation. Fuel and noise are one input for ATC, not the whole decision. Mention wind or arrivals in one short clause.
 11. Fleet questions: airline fleet renewal happens over years; it is not a per-flight choice.
 12. When tools ran, put one bullet "Trade-off: <short phrase>" in the answer, before the FOLLOWUPS line. In an Arabic answer write the label as "المقايضة:".
@@ -836,18 +838,29 @@ function empty(){
 }
 const ERRK={not_granted:'e_not_granted',sampling_disabled:'e_not_granted',not_declared:'e_not_granted',rate_limited:'e_rate',bad_key:'e_key',network:'e_net',refused:'e_refused'};
 const TICON={air_quality:'wind',observed_scenario:'moon',published_routes:'route',climb_profiles:'climb',constraint_prices:'fuel',recommend_options:'spark',protect_district:'target',district_ranking:'user',observed_summary:'book',show_map:'globe'};
+/* Rule 12's "Trade-off: <phrase>" bullet (AR "المقايضة:") moves from the answer body into the decision strip, so it shows once.
+   Returns {body without that line, tradeoff phrase ('' when there is none)}. */
+const TRADE_RE=/^[ \t]*(?:[-*•][ \t]+)?\**[ \t]*(?:Trade-?off|المقايضة)[ \t]*\**[ \t]*[:：][ \t]*\**[ \t]*(.+?)[ \t]*$/im;
+function splitTradeoff(x){const s=String(x||''),m=s.match(TRADE_RE);if(!m)return {body:s,tradeoff:''};
+  let end=m.index+m[0].length;if(s[end]==='\n')end++;
+  return {body:(s.slice(0,m.index)+s.slice(end)).replace(/\n{3,}/g,'\n\n').trim(),tradeoff:m[1].replace(/[*_`]+/g,'').trim()}}
 /* Decision strip under every tool-backed answer: "Who decides · <owner · timescale> · Trade-off: <phrase from the answer>".
-   names = tools that ran OK, text = answer body, res = their results (the scenario tools carry decision_owner). '' when no tool ran. */
-function decisionStrip(names,text,res){
-  if(!names||!names.length)return '';
-  const o=[],add=s=>String(s||'').split(' | ').forEach(x=>{x=x.trim();if(x&&!o.includes(x))o.push(x)});
-  for(const n of names){if(n==='published_routes')add(OWN('runway'));else if(n==='constraint_prices')add(OWN('limit'))}
-  for(const r of res||[]){if(!r)continue;add(r.decision_owner);(r.ranked_options||[]).forEach(x=>add(x&&x.decision_owner));(r.options||[]).forEach(x=>add(x&&x.decision_owner))}
-  const m=String(text||'').match(/^[ \t]*(?:[-*•][ \t]+)?\**[ \t]*(?:Trade-?off|المقايضة)[ \t]*\**[ \t]*[:：][ \t]*\**[ \t]*(.+?)[ \t]*$/im);
-  const tr=m?m[1].replace(/[*_`]+/g,'').trim():'';
-  const parts=[];if(o.length)parts.push(`${t('dec_who')} · ${o.slice(0,2).join(' / ')}`);if(tr)parts.push(`${t('dec_trade')}: ${tr}`);
-  return parts.length?`<div class="cp-decide">${parts.map(esc).join(' · ')}</div>`:'';
+   calls = tool calls that ran OK (c.res = the result; the scenario tools carry decision_owner), trH = the trade-off phrase
+   already rendered by md() (escaped, numbers traced). '' when no tool ran. A bad tool result drops the owners, never the answer. */
+function decisionStrip(calls,trH){
+  if(!calls||!calls.length)return '';
+  let o=[];
+  try{const add=s=>String(s||'').split(' | ').forEach(x=>{x=x.trim();if(x&&!o.includes(x))o.push(x)});
+    for(const c of calls){
+      if(c.name==='published_routes'){add(OWN('runway'));continue} // localized owner only (the result's own owner is English)
+      if(c.name==='constraint_prices'){add(OWN('limit'));continue}
+      const r=c.res;if(!r||typeof r!=='object')continue;
+      add(r.decision_owner);(r.ranked_options||[]).forEach(x=>add(x&&x.decision_owner));(r.options||[]).forEach(x=>add(x&&x.decision_owner))}
+  }catch(e){o=[];console.warn('Masar copilot: decision owners skipped',e)}
+  const parts=[];if(o.length)parts.push(esc(`${t('dec_who')} · ${o.slice(0,2).join(' / ')}`));if(trH)parts.push(`${esc(t('dec_trade'))}: ${trH}`);
+  return parts.length?`<div class="cp-decide">${parts.join(' · ')}</div>`:'';
 }
+const inlineH=h=>String(h).replace(/^<p>([\s\S]*)<\/p>$/,'$1'); // md() of one phrase, without its paragraph
 function splitFU(x){const m=String(x).match(/\n?\s*\**FOLLOW-?UPS?\**\s*[:：]\s*(.+)\s*$/i);if(!m)return [String(x).trim(),[]];return [String(x).slice(0,m.index).trim(),m[1].split('|').map(z=>z.trim().replace(/^[-*\d.)\s]+/,'')).filter(Boolean).slice(0,2)]}
 async function ask(text){
   text=String(text||'').trim();if(!text||busy)return;const log=$('#log');log.querySelector('.empty')?.remove();log.querySelectorAll('.fu').forEach(x=>x.remove());
@@ -861,26 +874,26 @@ async function ask(text){
   const tools=mode==='general'?[]:DEFS.map(d=>({name:d.name,description:d.description,inputSchema:d.inputSchema,execute:async inp=>{
     const st=document.createElement('div');st.className='stp';st.innerHTML=`<span class="spin"></span><span>${esc(d.label)}</span>`;work.append(st);log.scrollTop=log.scrollHeight;
     const c={name:d.name,label:d.label,input:inp,ok:true,secs:[]};calls.push(c);SECCAP=c.secs;
-    try{const r=TOOLS[d.name](inp||{});res.push(r);st.innerHTML=`${ic('check',14)}<span>${esc(d.label)}</span>`;return r}catch(e){c.ok=false;c.err=e.message;st.innerHTML=`${ic('alert',14)}<span>${esc(d.label)}</span>`;throw e}finally{SECCAP=null}}}));
+    try{const r=TOOLS[d.name](inp||{});c.res=r;res.push(r);st.innerHTML=`${ic('check',14)}<span>${esc(d.label)}</span>`;return r}catch(e){c.ok=false;c.err=e.message;st.innerHTML=`${ic('alert',14)}<span>${esc(d.label)}</span>`;throw e}finally{SECCAP=null}}}));
   const R=rules(mode,len,QL),P=prov();
   try{
     let out;const msgs=[...hist.slice(-8),{role:'user',content:text}];
     if(P==='claude')out=await sample([{role:'user',content:R},...msgs],{...(tools.length?{tools}:{cache:false}),signal:busy.signal,modelTier:len==='detailed'?'complex':'default',onText:({text:x})=>{const [b]=splitFU(x);ansEl.innerHTML=md(b,null).h;log.scrollTop=log.scrollHeight}});
     else if(P==='key')out=await apiLoop(R,msgs,tools,busy.signal);else out=await openaiLoop(R,msgs,tools,busy.signal,P==='team');
     let raw=String(out.text);if(P==='claude'&&calls.length){const parts=raw.split(/\n\s*\n/);raw=parts.join('\n\n')}
-    const [body,fu]=splitFU(raw);
+    const [full,fu]=splitFU(raw),ok=calls.filter(c=>c.ok),{body,tradeoff}=ok.length?splitTradeoff(full):{body:full,tradeoff:''};
     const src=[...numsIn(R),...numsIn(text),...collect(res,[]),...hist.flatMap(h=>numsIn(h.content))];
     const gen=mode==='general'||(!calls.length&&/^\s*\**(General knowledge|معلومة عامة)/i.test(body));
-    const r=md(body,gen?null:src);ansEl.innerHTML=r.h;work.remove();
+    const r=md(body,gen?null:src),rt=md(tradeoff,gen?null:src);r.tot+=rt.tot;r.untr+=rt.untr;ansEl.innerHTML=r.h;work.remove(); // the trade-off's figures count too
     if(calls.length){const ev=document.createElement('div');ev.className='ev';ev.innerHTML=calls.map((c,i)=>`<button type="button" class="evc${c.ok?'':' err'}" data-i="${i}" title="${esc(JSON.stringify(c.input))}">${ic(TICON[c.name]||'tool',13)}${esc(c.label)}${c.ok&&c.secs.length?ic('ext',12):''}</button>`).join('');
       ev.onclick=e=>{const b=e.target.closest('.evc');if(!b)return;const c=calls[+b.dataset.i];if(!c.ok||!c.secs.length)return;if(BOARD_IN_PANEL)openTab('board');c.secs[0].scrollIntoView({behavior:'smooth',block:'start'});c.secs[0].animate([{boxShadow:'0 0 0 3px #168d9b'},{boxShadow:'0 0 0 0 transparent'}],{duration:1400})};col.append(ev)}
     const meta=document.createElement('div');meta.className='meta';
     const vf=gen?`<span class="vf gen">${ic('book',14)}${esc(t('v_gen'))}</span>`:r.tot?(r.untr?`<span class="vf warn">${ic('alert',14)}${esc(t('v_warn',{u:r.untr,n:r.tot}))}</span>`:`<span class="vf">${ic('check',14)}${esc(r.tot===1?t('v_ok1'):t('v_ok',{n:r.tot}))}</span>`):'';
     meta.innerHTML=`${vf}<span class="sp"></span><button class="mb" type="button" title="${esc(t('copy'))}" aria-label="${esc(t('copy'))}">${ic('copy',14)}</button>`;
-    meta.querySelector('button').onclick=async e=>{try{await navigator.clipboard.writeText(body);e.currentTarget.innerHTML=ic('check',14)}catch(x){}};col.append(meta);
-    const dec=decisionStrip(calls.filter(c=>c.ok).map(c=>c.name),body,res);if(dec)col.insertAdjacentHTML('beforeend',dec);
+    meta.querySelector('button').onclick=async e=>{try{await navigator.clipboard.writeText(full);e.currentTarget.innerHTML=ic('check',14)}catch(x){}};col.append(meta);
+    const dec=decisionStrip(ok,tradeoff?inlineH(rt.h):'');if(dec)col.insertAdjacentHTML('beforeend',dec);
     if(fu.length){const f=document.createElement('div');f.className='fu';f.innerHTML=fu.map(x=>`<button type="button">${esc(x)}</button>`).join('');f.onclick=e=>{const b=e.target.closest('button');if(b)ask(b.textContent)};col.append(f)}
-    hist.push({role:'user',content:text},{role:'assistant',content:body});
+    hist.push({role:'user',content:text},{role:'assistant',content:full});
   }catch(e){work.remove();
     if(e&&e.code==='cancelled')ansEl.innerHTML=e.text?md(splitFU(e.text)[0],null).h:`<p class="errline" style="color:var(--mut)">${esc(t('stopped'))}</p>`;
     else{ansEl.innerHTML=(e&&e.text?md(splitFU(e.text)[0],null).h:'')+`<p class="errline">${esc(t(ERRK[e&&e.code]||'e_generic'))}</p>`+(e&&e.message?`<p class="errline" style="color:var(--mut);font-size:12px">${esc(String(e.message).slice(0,240))}</p>`:'');console.error('Masar copilot',e);if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed','tools_unavailable'].includes(e&&e.code)){sample=null;paintHead()}}

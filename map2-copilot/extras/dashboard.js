@@ -46,6 +46,9 @@ const people = (n) => (n >= 1000 ? `${N1.format(n / 1000)}k` : N0.format(n));
 const signed = (n, fmt) => `${n > 0 ? '+' : n < 0 ? MINUS : ''}${fmt(Math.abs(n))}`;
 const pct = (share) => `${N0.format(share * 100)}%`;
 
+// Data from index.json goes into innerHTML only through esc().
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
 const el = (tag, props = {}, ...kids) => {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...kids);
@@ -78,7 +81,7 @@ const PAGE = `
     <div class="mx-card"><small>DEPARTURES</small><b data-v="dep">—</b><em data-v="dep-sub"></em></div>
     <div class="mx-card"><small>FUEL TO 10,000 FT</small><b data-v="fuel">—</b><em data-v="fuel-sub"></em></div>
     <div class="mx-card"><small>CO₂</small><b data-v="co2">—</b><em data-v="co2-sub"></em></div>
-    <div class="mx-card"><small>RESIDENTS ≥65 dB PER DEPARTURE</small><b data-v="res">—</b><em data-v="res-sub"></em></div>
+    <div class="mx-card"><small>RESIDENTS ≥65 dB PER DEPARTURE</small><b data-v="res">—</b><em data-v="res-sub"></em><em class="mx-base" data-v="res-base"></em></div>
   </div>
   <div class="mx-row mx-row-2">
     <div class="mx-card">
@@ -224,6 +227,7 @@ export function mountDashboard(host) {
     } else {
       resSub.textContent = 'Traffic-weighted average';
     }
+    v('res-base').textContent = `Baseline ${people(m.base.res65PerDep)} (no levers)`;
 
     // Waterfall: true scale from zero, so the lever bars are as small as the savings are.
     const fleet = per(m.savings.fleetCo2Kg);
@@ -258,9 +262,9 @@ export function mountDashboard(host) {
     if (!state.levers.night) return;
     const body = v('night-body');
     if (!night) {
-      body.textContent = 'Loading…';
+      body.textContent = engineLate ? 'Not available (Copilot data not loaded)' : 'Loading…';
       // The engine takes a moment on first use: paint "Loading…" and the switch first, then run it.
-      if (!nightQueued) {
+      if (!nightQueued && !engineLate) {
         nightQueued = true;
         setTimeout(() => {
           nightQueued = false;
@@ -279,7 +283,7 @@ export function mountDashboard(host) {
     body.innerHTML = `
       <p class="mx-night-line">Residents above Lnight 40 dB: <b>${int(k.base)}</b> → <b>${int(k.scenario)}</b></p>
       <div class="mx-bars">
-        <div class="mx-bar"><span>Observed</span><div class="mx-tr"><i style="width:${(k.base / top) * 100}%"></i></div><span>${int(k.base)}</span></div>
+        <div class="mx-bar"><span>Before</span><div class="mx-tr"><i style="width:${(k.base / top) * 100}%"></i></div><span>${int(k.base)}</span></div>
         <div class="mx-bar"><span>Shifted</span><div class="mx-tr"><i class="good" style="width:${(k.scenario / top) * 100}%"></i></div><span>${int(k.scenario)}</span></div>
       </div>
       <p class="mx-note">${signed(k.change_pct, (x) => N1.format(x))}% · half of the night departures move to the day. 40 dB is the WHO night guideline.</p>`;
@@ -287,6 +291,7 @@ export function mountDashboard(host) {
 
   let nightQueued = false;
   let waitingForEngine = false;
+  let engineLate = false; // no cp:ready 20 s after the first try; cleared (and retried) if it arrives later
   function runNight() {
     let result = null;
     let error = null;
@@ -300,10 +305,16 @@ export function mountDashboard(host) {
       return;
     }
     // Before cp:ready the engine has no data yet: keep "Loading…" and run again when the event arrives.
+    // After 20 s without it, say so; a late cp:ready still fills the card.
     if (!window.masarExtras?.cpReady) {
       if (!waitingForEngine) {
         waitingForEngine = true;
-        window.addEventListener('cp:ready', () => render(), { once: true });
+        window.addEventListener('cp:ready', () => { engineLate = false; render(); }, { once: true });
+        setTimeout(() => {
+          if (night || window.masarExtras?.cpReady) return;
+          engineLate = true;
+          render();
+        }, 20000);
       }
       return;
     }
@@ -331,12 +342,12 @@ export function mountDashboard(host) {
     const lower = (a, b) => (a < b ? ' class="lo"' : '');
     v('runway-rows').innerHTML = runwayTable(index, state.aircraft).map(({ exits, c, l, verdict }) => `
       <tr>
-        <td class="mx-exits">${exits.join(', ')}</td>
+        <td class="mx-exits">${esc(exits.join(', '))}</td>
         <td${lower(c.fuelKg, l.fuelKg)}>${int(c.fuelKg)} kg</td>
         <td${lower(l.fuelKg, c.fuelKg)}>${int(l.fuelKg)} kg</td>
         <td${lower(c.res65, l.res65)}>${int(c.res65)}</td>
         <td${lower(l.res65, c.res65)}>${int(l.res65)}</td>
-        <td><span class="mx-chip ${VERDICT_CLASS[verdict] ?? ''}">${verdict}</span></td>
+        <td><span class="mx-chip ${VERDICT_CLASS[verdict] ?? ''}">${esc(verdict)}</span></td>
       </tr>`).join('');
   }
 
@@ -359,8 +370,8 @@ export function mountDashboard(host) {
       <h3>Sources</h3>
       <ul>
         <li>Traffic: Arab News, Jeddah Airports Company (2025 OEJN flights).</li>
-        <li>Procedures: ${src.procedures ?? 'SANS AIP'}.</li>
-        <li>Fuel: ${src.fuel_model ?? 'OpenAP'}. Noise and residents: ${src.noise_model ?? 'oejn-noise-population'}; population: ${src.population ?? 'WorldPop'}.</li>
+        <li>Procedures: ${esc(src.procedures ?? 'SANS AIP')}.</li>
+        <li>Fuel: ${esc(src.fuel_model ?? 'OpenAP')}. Noise and residents: ${esc(src.noise_model ?? 'oejn-noise-population')}; population: ${esc(src.population ?? 'WorldPop')}.</li>
         <li>Runway split, aircraft mix and the night shift: departures observed on 1 Oct 2026, aggregates only.</li>
         <li>Crosswalk: <a href="${LINKS.caesp}" target="_blank" rel="noopener">GACA CAESP framework</a> and <a href="${LINKS.part156}" target="_blank" rel="noopener">GACAR Part 156</a>.</li>
       </ul>`;

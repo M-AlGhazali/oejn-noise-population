@@ -2,7 +2,6 @@
 // or the scenario card, depending on the mode. The centre stays free for the Copilot bar (--mx-bar-w).
 
 const SCENARIO_SPEEDS = [10, 30, 60];
-const PILL_W = 260; // keep in step with --mx-pill-w in extras.css
 const EDGE = 28; // pill offset from the viewport edge
 const GAP = 24; // clear space between a pill and the bar
 
@@ -17,7 +16,8 @@ const fire = (node, type) => node?.dispatchEvent(new Event(type, { bubbles: true
 export function initBottomRow() {
   const viewport = document.getElementById('viewport');
   if (!viewport) return console.warn('masarExtras: #viewport not found, bottom row skipped');
-  viewport.style.setProperty('--mx-bar-w', `min(520px, 100% - ${2 * (PILL_W + EDGE + GAP)}px)`);
+  // The pill width comes from --mx-pill-w (extras.css; narrower below 1180 px), so the bar maths follows the same width.
+  viewport.style.setProperty('--mx-bar-w', `min(520px, 100% - 2 * (var(--mx-pill-w) + ${EDGE + GAP}px))`);
   document.body.classList.add('mx-bottom');
 
   const hub = {

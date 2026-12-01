@@ -44,20 +44,29 @@ window.masarExtras.onMode((name) => {
     .catch((e) => console.warn('masarExtras: dashboard failed to load', e));
 });
 
-// Wait (up to 10 s) for a node the base page builds after load.
-function whenReady(find, start, label) {
-  const t0 = performance.now();
-  const tick = () => {
-    const el = find();
-    if (el) return start(el);
-    if (performance.now() - t0 > 10000) return console.warn(`masarExtras: ${label} not found, add-on skipped`);
-    requestAnimationFrame(tick);
-  };
-  tick();
-}
-
-whenReady(() => document.querySelector('.observed-mode select'), (select) => {
+// Start once the base page has built the mode select. studio.js fires map2ready (and sets window.map2.three) after
+// that, however slow the data load is; a frame check covers the select appearing first. Never gives up on a slow load.
+const findSelect = () => document.querySelector('.observed-mode select');
+let started = false;
+function start() {
+  const select = findSelect();
+  if (started || !select) return false;
+  started = true;
   layout = initLayout(select, emit);
   initBottomRow();
   emit(select.value); // the page may already have left the default mode
-}, 'mode select');
+  return true;
+}
+
+if (!start()) {
+  const ready = () => start() || console.warn('masarExtras: map2ready fired but the mode select is missing; add-ons skipped');
+  if (window.map2?.three) ready();
+  else window.addEventListener('map2ready', ready, { once: true });
+  const t0 = performance.now();
+  const tick = () => {
+    if (started || start()) return;
+    if (performance.now() - t0 < 120000) requestAnimationFrame(tick);
+    else console.warn('masarExtras: mode select not found after 120 s; still waiting for map2ready');
+  };
+  requestAnimationFrame(tick);
+}

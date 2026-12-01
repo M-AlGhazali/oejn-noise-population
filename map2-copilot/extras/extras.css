@@ -9,6 +9,7 @@
 
 /* Settings popover: opens under the view buttons */
 #mx-settings { font-size: 13px; line-height: 1; padding: 9px 12px; }
+#mx-settings svg { display: block; }
 .mx-pop {
   position: absolute; top: calc(100% + 8px); left: 0; z-index: 5; width: 220px;
   background: #edf4f6f2; border: 1px solid #f4f8fa9c; border-radius: 14px; padding: 4px;
@@ -38,7 +39,12 @@
 }
 .mx-pill[hidden] { display: none; }
 #mx-player { left: 28px; width: var(--mx-pill-w); }
-#mx-speed { right: 28px; justify-content: flex-end; }
+#mx-speed { right: 28px; justify-content: flex-end; max-width: var(--mx-pill-w); }
+/* Narrow screens: slimmer pills (no scrub) so the Copilot bar keeps its room; bottom-row.js reads --mx-pill-w for the bar width */
+@media (max-width: 1180px) {
+  #viewport { --mx-pill-w: 180px; }
+  .mx-pill .mx-scrub { display: none; }
+}
 .mx-pill button, .mx-pill select {
   height: 32px; padding: 0 12px; font-size: 11px; background: #dfecef; color: #284f5f;
   border: 1px solid #d0e0e6; border-radius: 16px;
