@@ -1,1 +1,28 @@
 /* Map 2 add-on styles (injected by build_map2.py) */
+
+/* Cleanup (layout.js adds body.mx-clean) */
+.mx-clean .map-coordinate,
+.mx-clean .header-right .pill,
+.mx-clean .sidebar-note,
+.mx-clean .view-guide small { display: none; }
+.mx-clean #viewport:not(.mx-flying) .flight-card { display: none; }
+
+/* Settings popover: opens under the view buttons */
+#mx-settings { font-size: 13px; line-height: 1; padding: 9px 12px; }
+.mx-pop {
+  position: absolute; top: calc(100% + 8px); left: 0; z-index: 5; width: 220px;
+  background: #edf4f6f2; border: 1px solid #f4f8fa9c; border-radius: 14px; padding: 4px;
+  backdrop-filter: blur(18px); box-shadow: 0 8px 28px #34566522;
+}
+.mx-pop[hidden] { display: none; }
+.mx-pop .altitude-control, .mx-clean .mx-pop .altitude-control {
+  display: block; position: static; width: auto; background: none; border: 0; padding: 10px 12px;
+}
+.mx-pop .altitude-control label { color: #345463; }
+.mx-pop .altitude-control small { color: #4a6b7b; }
+
+/* Sources: crosswalk and next steps */
+.mx-crosswalk { width: 100%; border-collapse: collapse; font-size: 11px; line-height: 1.55; margin: 6px 0 14px; }
+.mx-crosswalk th, .mx-crosswalk td { text-align: left; vertical-align: top; padding: 7px 9px; border: 1px solid #375464; color: #90aebd; }
+.mx-crosswalk th { color: #e2eef3; font-weight: 600; background: #16394a; }
+.mx-next { font-size: 12px; line-height: 1.75; color: #90aebd; padding-left: 20px; }
