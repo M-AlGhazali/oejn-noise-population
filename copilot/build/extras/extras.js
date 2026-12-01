@@ -13,7 +13,8 @@ const emit = (name) => {
   listeners.forEach((cb) => cb(name));
 };
 
-window.masarExtras = {
+// Merge: the Copilot adapter (copilot.js runs first) may already have put debugLabelRects here.
+window.masarExtras = Object.assign(window.masarExtras || {}, {
   RUNWAY_COLORS,
   runwayOf,
   declutter,
@@ -24,7 +25,7 @@ window.masarExtras = {
     listeners.push(cb);
     cb(mode);
   },
-};
+});
 
 // Wait (up to 10 s) for a node the base page builds after load.
 function whenReady(find, start, label) {

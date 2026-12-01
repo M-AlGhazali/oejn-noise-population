@@ -1,6 +1,93 @@
-/* Map 2 placement: launcher and panel on the left, away from Map 2's own right-hand panels */
-.cp-launch{right:auto;left:22px}
-#cp{right:auto;left:22px;transform-origin:bottom left}
+/* Map 2 only (appended to the generated copilot.css; the standalone page never loads it).
+   The Copilot is a glass bar at the bottom centre of #viewport, in the bottom row between the player and speed pills
+   (extras/bottom-row.js sets --mx-bar-w, --mx-row-b, --mx-row-h). map2_adapter.js moves #cp into #viewport and puts
+   the header buttons into the bar. The answer card, the evidence board and the settings rise above the bar (spec 6.2).
+   The bar rules start with "#viewport #cp" so they beat the core's "#cp …" rules. */
+#cpLaunch,.cp-launch{display:none!important}
 #cp .bpane .sec{box-shadow:none;border:1px solid #dbe7ea;background:#fff}
 #cp .bpane .cards{grid-template-columns:minmax(0,1fr)}
-@media(max-width:600px){.cp-launch{left:16px}}
+#viewport #cp,#viewport #cp[hidden],#viewport #cp.wide{
+ --glass:rgba(255,255,255,.58);--glass-line:rgba(255,255,255,.85);--glass-shadow:0 8px 30px rgba(20,45,55,.16),inset 0 1px 0 rgba(255,255,255,.9);
+ position:absolute;z-index:6;top:auto;left:0;right:0;bottom:var(--mx-row-b,16px);margin:0 auto;
+ width:max(280px,var(--mx-bar-w,520px));height:auto;max-height:none;display:flex;flex-direction:column;gap:8px;
+ background:none;border:0;border-radius:0;box-shadow:none;overflow:visible;animation:none;transform:none;pointer-events:none}
+#viewport #cp.cp-off{display:none}
+#viewport #cp .hd,#viewport #cp .tabs,#viewport #cp .fine,#viewport #cp .ma>.av{display:none}
+#viewport #cp .pane[data-p=chat],#viewport #cp .pane[data-p=chat][hidden]{order:3;flex:none;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#viewport #cp .settings{order:1}
+#viewport #cp .bpane{order:2}
+#viewport #cp .comp,#viewport #cp .settings,#viewport #cp .bpane,#viewport #cp.cp-has #log{pointer-events:auto}
+
+/* glass (mockup B): bar, answer card, board, settings */
+#viewport #cp .box,#viewport #cp.cp-has #log,#viewport #cp .bpane,#viewport #cp .settings{
+ background:var(--glass);border:1px solid var(--glass-line);box-shadow:var(--glass-shadow);
+ -webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4)}
+/* text panels a little more opaque than the bar, so answers stay readable over the noise and NOx colours */
+#viewport #cp.cp-has #log,#viewport #cp .bpane,#viewport #cp .settings{background:rgba(249,251,251,.86);-webkit-backdrop-filter:blur(20px) saturate(1.1);backdrop-filter:blur(20px) saturate(1.1)}
+
+/* the bar */
+#viewport #cp .comp{padding:0;border:0;background:none;display:block}
+#viewport #cp .box,#viewport #cp[dir=rtl] .box{min-height:var(--mx-row-h,48px);border-radius:24px;padding:5px;gap:2px;align-items:flex-end;transition:border-color .15s,box-shadow .15s}
+#viewport #cp .box:focus-within{border-color:rgba(22,141,155,.5);box-shadow:var(--glass-shadow),0 0 0 3px rgba(22,141,155,.13)}
+#viewport #cp .box textarea{min-height:36px;max-height:96px;padding:8px 6px;font-size:14px;line-height:20px;color:var(--ink)}
+#viewport #cp .box textarea::placeholder{color:#557785;opacity:1}
+#viewport #cp .box textarea:placeholder-shown{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* one line on narrow bars */
+#viewport #cp .box textarea{scrollbar-width:thin}
+#viewport #cp .cp-mk{position:relative;flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(150deg,#1f4655,#168d9b);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+#viewport #cp .cp-mk svg{width:20px;height:20px}
+#viewport #cp .cp-mk i{position:absolute;inset-inline-end:-1px;bottom:0;width:10px;height:10px;border-radius:50%;background:#2ecc8f;border:2px solid #f4f9fa}
+#viewport #cp .cp-mk i.off{background:#f0b44c}
+#viewport #cp:has(.send.stop) .cp-mk::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(22,141,155,.55);animation:cpPulse 1.3s ease-out infinite}
+@keyframes cpPulse{from{transform:scale(.92);opacity:1}to{transform:scale(1.22);opacity:0}}
+#viewport #cp .box .hb{flex:none;width:32px;height:32px;margin-bottom:2px;border-radius:50%;background:transparent;color:#4b6d7a;opacity:1}
+#viewport #cp .box .hb:hover{background:rgba(22,141,155,.1);color:var(--ink)}
+#viewport #cp .box .hb[aria-expanded=true]{background:rgba(22,141,155,.13);color:var(--tealD)}
+#viewport #cp .box .cp-chev[aria-expanded]{display:none;background:transparent;color:#4b6d7a}
+#viewport #cp .box .cp-chev:hover{background:rgba(22,141,155,.1);color:var(--ink)}
+#viewport #cp.cp-has .box .cp-chev[aria-expanded]{display:grid}
+#viewport #cp .cp-chev svg{transition:transform .2s ease}
+#viewport #cp.cp-folded .cp-chev svg{transform:rotate(180deg)}
+#viewport #cp .send{width:36px;height:36px;border-radius:50%;margin-inline-start:2px;box-shadow:0 2px 8px rgba(22,141,155,.3)}
+
+/* the answer card: hidden while the log is empty; max 42vh, less when the scenario HUD or NOx legend shares its columns */
+#viewport #cp #log{display:none;flex:none;position:relative;max-height:min(42vh,var(--cp-room,100vh));padding:14px 16px 10px;gap:12px;border-radius:18px;overscroll-behavior:contain}
+#viewport #cp.cp-has #log{display:flex;animation:cpRise .22s ease-out}
+/* soft top edge: earlier answers fade out under the card's top when it is scrolled (takes no space: margins cancel height + gap) */
+#viewport #cp.cp-has #log::before{content:"";position:sticky;top:0;z-index:1;flex:none;height:12px;margin:-14px -16px -10px;pointer-events:none;background:linear-gradient(rgba(249,251,251,.97),rgba(249,251,251,0))}
+#viewport #cp.cp-has.cp-folded #log,#viewport #cp.cp-board #log,#viewport #cp:has(.settings:not([hidden])) #log{display:none}
+@keyframes cpRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#viewport #cp .mu,#viewport #cp[dir=rtl] .mu{align-self:stretch;max-width:none;padding:0;border-radius:0;background:none;color:var(--ink);font-size:13px;font-weight:600;line-height:1.45;white-space:normal}
+#viewport #cp .ma+.mu{margin-top:2px;padding-top:14px;border-top:1px solid rgba(31,70,85,.12)}
+#viewport #cp .ma .col{gap:8px}
+#viewport #cp .ans{font-size:13.5px;line-height:1.55;color:#173b49}
+#viewport #cp .ans b{color:#0f3040}
+#viewport #cp .evc,#viewport #cp .fu button{background:rgba(255,255,255,.7);border-color:rgba(31,70,85,.14)}
+#viewport #cp .meta{flex-wrap:wrap;gap:6px;padding-top:8px;border-top:1px solid rgba(31,70,85,.1)}
+#viewport #cp .cp-det{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 11px;border-radius:999px;border:1px solid rgba(22,141,155,.35);background:rgba(22,141,155,.08);color:var(--tealD);font-size:11.5px;font-weight:600;cursor:pointer}
+#viewport #cp .cp-det:hover{background:rgba(22,141,155,.16);border-color:var(--teal)}
+#viewport #cp .cp-det svg{width:12px;height:12px}
+#viewport #cp[dir=rtl] .cp-det svg{transform:scaleX(-1)}
+
+/* suggestions: up to 4 chips above the bar while the question box is focused and empty and nothing was asked yet */
+#viewport #cp:not(.cp-has):not(.cp-board):has(#q:focus:placeholder-shown) #log{display:flex;max-height:none;overflow:visible;padding:0 8px;animation:cpRise .18s ease-out}
+#viewport #cp .empty{padding:0;gap:6px}
+#viewport #cp .empty h2,#viewport #cp .empty .scope,#viewport #cp .starter .si,#viewport #cp .starter b,#viewport #cp .starter:nth-child(4){display:none}
+#viewport #cp .starters{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#viewport #cp .starter{pointer-events:auto;align-items:center;padding:6px 13px;border-radius:999px;font-size:12px;line-height:1.35;color:#24505f;
+ background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.9);box-shadow:0 4px 16px rgba(20,45,55,.12);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4)}
+#viewport #cp .starter:hover{border-color:var(--teal);color:var(--tealD);box-shadow:0 4px 16px rgba(22,141,155,.2)}
+#viewport #cp .empty .errline{margin:0;text-align:center;font-size:12px;pointer-events:auto}
+
+/* evidence board ("Details"): a panel above the bar, same width, 60vh */
+#viewport #cp .bpane{flex:none;display:flex;flex-direction:column;height:min(60vh,var(--cp-room,100vh));padding:0;border-radius:18px;overflow:hidden;animation:cpRise .22s ease-out}
+#viewport #cp .bpane[hidden]{display:none}
+#viewport #cp .cp-bhd{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;border-bottom:1px solid rgba(31,70,85,.1);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--lab)}
+#viewport #cp[dir=rtl] .cp-bhd{padding:8px 16px 8px 8px;letter-spacing:0}
+#viewport #cp .cp-bhd b{flex:1;font-weight:600}
+#viewport #cp .cp-bhd .hb{width:30px;height:30px;border:0;border-radius:50%;display:grid;place-items:center;background:transparent;color:#4b6d7a;cursor:pointer}
+#viewport #cp .cp-bhd .hb:hover{background:rgba(22,141,155,.1);color:var(--ink)}
+#viewport #cp #board{flex:1;min-height:0;overflow-y:auto;padding:12px;scrollbar-width:thin}
+
+/* settings: a panel above the bar */
+#viewport #cp .settings{max-height:min(42vh,var(--cp-room,100vh));padding:14px 16px;border-radius:18px;animation:cpRise .2s ease-out;scrollbar-width:thin;scrollbar-color:#b9cdd3 transparent}
+#viewport #cp .settings[hidden]{display:none}
