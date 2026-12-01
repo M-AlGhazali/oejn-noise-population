@@ -110,6 +110,7 @@ main{padding:0 12px 96px;max-width:1500px;margin:0 auto}
 #cp .meta .sp{flex:1}
 #cp .vf{display:inline-flex;align-items:center;gap:5px;color:var(--good);font-weight:500}#cp .vf.warn{color:var(--bad)}#cp .vf.gen{color:var(--warn)}
 #cp .vf svg{width:14px;height:14px}
+#cp .cp-decide{margin-top:6px;padding-top:6px;border-top:1px solid var(--line2);font-size:12.5px;line-height:1.4;color:var(--mut)}
 #cp .mb{width:26px;height:26px;border-radius:6px;border:0;background:transparent;color:var(--mut);display:grid;place-items:center;cursor:pointer}
 #cp .mb:hover{background:#e8f2f4;color:var(--ink)}#cp .mb svg{width:14px;height:14px}
 #cp .fu{display:flex;flex-direction:column;gap:6px}
@@ -219,6 +220,8 @@ const RAMP=['#1a9850','#91cf60','#fee08b','#fc8d59','#e34a33','#b30000','#67000d
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const rampAt=t=>{t=Math.max(0,Math.min(1,t))*(RAMP.length-1);const i=Math.min(RAMP.length-2,Math.floor(t)),f=t-i,a=hex(RAMP[i]),b=hex(RAMP[i+1]);return a.map((x,k)=>Math.round(x+(b[k]-x)*f))};
 const PALETTE=['#168d9b','#c0392b','#6a4fb3','#c27c0e','#2f7d32','#a8336f'];
+/* Board route-card dot: runway colour when the Map 2 extras are present (matches the map), else the palette. */
+const rcol=(x,i)=>{const X=window.masarExtras;try{const rw=X&&X.runwayOf&&X.runwayOf(x.runway||x.id),c=rw&&X.RUNWAY_COLORS&&X.RUNWAY_COLORS[rw];if(c)return c}catch(e){}return PALETTE[i%PALETTE.length]};
 const IP={wind:'<path d="M3 8h10.5a2.5 2.5 0 1 0-2.5-2.5"/><path d="M3 12h15.5a2.5 2.5 0 1 1-2.5 2.5"/><path d="M3 16h7"/>',send:'<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',stop:'<rect x="7" y="7" width="10" height="10" rx="1.5"/>',sliders:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18"/>',check:'<path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z"/><path d="m9 12 2 2 4-4"/>',alert:'<path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17.5v.01"/>',
  copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',chev:'<path d="m9 6 6 6-6 6"/>',tool:'<path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.4-.6-.6-2.4z"/>',
@@ -246,7 +249,7 @@ brandSub:'COPILOT · JEDDAH OEJN',pill:'1 OCT 2026 · {n} DEPARTURES · 48 SIMUL
   st:[['moon','Night flights','Move half the night widebodies to the day?'],['route','Runways','BOMOX: 34C or 34L?'],['climb','Climb','Do real climbs match the 6,000 ft limit?'],['spark','Suggestions','Best measures against night noise?'],['wind','Air quality','Which districts get the most NOx?']],
   m_auto:'Auto',m_data:'Masar data',m_gen:'General',ph:'Ask Masar…',hint:'Figures are checked against model outputs.',
   thinking:'Thinking',running:'Running',used:'Used 1 tool',used_p:'Used {n} tools',
-  v_ok:'{n} figures traced to model outputs',v_ok1:'1 figure traced to model outputs',v_warn:'{u} of {n} figures not traced (underlined)',v_gen:'General knowledge, not Masar model output',copy:'Copy answer',copied:'Copied',
+  v_ok:'{n} figures traced to model outputs',v_ok1:'1 figure traced to model outputs',v_warn:'{u} of {n} figures not traced (underlined)',v_gen:'General knowledge, not Masar model output',dec_who:'Who decides',dec_trade:'Trade-off',copy:'Copy answer',copied:'Copied',
   noai:'Not connected: open on claude.ai, or add a key in settings.',
   e_not_granted:'Claude is not allowed for this page.',e_rate:'Usage limit reached for now. Try again later.',e_key:'The API key was rejected.',e_net:'Could not reach Claude. Check the connection or the key.',e_refused:'Claude declined this wording. Try rephrasing.',e_generic:'Something went wrong. Try again.',stopped:'Stopped.',
   layers:{lden:'Lden',lnight:'Lnight',n70:'N70',nox:'NOx',diff:'Scenario change',none:'Off'},
@@ -286,7 +289,7 @@ brandSub:'COPILOT · مطار جدة',pill:'1 أكتوبر 2026 · {n} إقلا�
   st:[['moon','رحلات الليل','ننقل نص رحلات الليل العريضة للنهار؟'],['route','المدرجات','BOMOX: من 34C أو 34L؟'],['climb','الصعود','هل الصعود الفعلي يلتزم بقيد 6,000 قدم؟'],['spark','اقتراحات','أفضل إجراءات ضد ضجيج الليل؟'],['wind','جودة الهواء','أي الأحياء يوصلها أكثر NOx؟']],
   m_auto:'تلقائي',m_data:'بيانات مسار',m_gen:'عام',ph:'اسأل مسار…',hint:'الأرقام تتأكد من مخرجات النماذج.',
   thinking:'يفكر',running:'يشغّل',used:'استخدم أداة واحدة',used_p:'استخدم {n} أدوات',
-  v_ok:'{n} رقم مطابق لمخرجات النماذج',v_ok1:'رقم واحد مطابق لمخرجات النماذج',v_warn:'{u} من {n} رقم بدون مصدر (مسطّرة)',v_gen:'معلومة عامة، ليست من نماذج مسار',copy:'نسخ الجواب',copied:'انتسخ',
+  v_ok:'{n} رقم مطابق لمخرجات النماذج',v_ok1:'رقم واحد مطابق لمخرجات النماذج',v_warn:'{u} من {n} رقم بدون مصدر (مسطّرة)',v_gen:'معلومة عامة، ليست من نماذج مسار',dec_who:'من يقرر',dec_trade:'المقايضة',copy:'نسخ الجواب',copied:'انتسخ',
   noai:'غير متصل: افتح الصفحة على claude.ai أو أضف مفتاح من الإعدادات.',
   e_not_granted:'ما انعطت صلاحية Claude لهذي الصفحة.',e_rate:'وصلت حد الاستخدام مؤقتًا، جرّب بعدين.',e_key:'المفتاح مرفوض.',e_net:'ما قدرنا نوصل لـ Claude. تأكد من الاتصال أو المفتاح.',e_refused:'Claude رفض هذي الصيغة، جرّب تعيد الصياغة.',e_generic:'صار خطأ، جرّب مرة ثانية.',stopped:'توقف.',
   layers:{lden:'Lden',lnight:'Lnight',n70:'N70',nox:'NOx',diff:'تغيّر السيناريو',none:'إخفاء'},
@@ -586,7 +589,7 @@ function showRoutes(list){
   const xs=list.flatMap(s=>s.profile.map(p=>p[2])),ys=list.flatMap(s=>s.profile.map(p=>p[3]));fit(Math.min(...xs)-3,Math.max(...xs)+3,Math.min(...ys)-3,Math.max(...ys)+3);
   const RR=t('rr');
   const s=section(t('s_rt'),t('s_rt_t'),t('s_rt_s'),
-    `<div class="cards">${list.slice(0,6).map((x,i)=>`<div class="card"><h3><i style="background:${PALETTE[i%PALETTE.length]}"></i>${esc(x.sid)} · ${esc(x.runway)} · ${esc(x.aircraft)}</h3><div class="own">${ic('user',14)}${esc(OWN('runway'))}</div>
+    `<div class="cards">${list.slice(0,6).map((x,i)=>`<div class="card"><h3><i style="background:${rcol(x,i)}"></i>${esc(x.sid)} · ${esc(x.runway)} · ${esc(x.aircraft)}</h3><div class="own">${ic('user',14)}${esc(OWN('runway'))}</div>
       ${row(RR.fuel,fmt(x.to10k.fuel_kg)+' kg')}${row(RR.co2,fmt(x.to10k.co2_kg)+' kg')}${row(RR.time,fmt(x.to10k.time_s)+' s · '+fmt(x.to10k.distance_nm,1)+' NM')}
       ${row(RR.res,fmt(x.residents['60'])+' / '+fmt(x.residents['65'])+' / '+fmt(x.residents['70']))}
       ${x.notes.length?`<div class="note">${esc(x.notes.join(' '))}</div>`:''}</div>`).join('')}</div>
@@ -823,6 +826,10 @@ RULES
 8. Format: answer first, in one sentence. Use **bold** only for the key figure. Put details on the board, not in the text. No greetings, no apologies, no emojis, no headings.
 9. End every in-scope answer with one final line exactly in this form: FOLLOWUPS: <question> | <question>  (two follow-up questions of at most 7 words each, in the answer language).
 
+10. Runway questions: the runway choice depends on wind direction, arrivals on the other runway, taxi distance, traffic balance and wake separation. Fuel and noise are one input for ATC, not the whole decision. Mention wind or arrivals in one short clause.
+11. Fleet questions: airline fleet renewal happens over years; it is not a per-flight choice.
+12. When tools ran, put one bullet "Trade-off: <short phrase>" in the answer, before the FOLLOWUPS line. In an Arabic answer write the label as "المقايضة:".
+
 CATALOGUE SIDs: ${sids}. Catalogue aircraft: A320, A20N, B77W.
 OBSERVED-DAY ENGINE: narrowbody (incl. business jets) and widebody; departures day/evening/night: narrowbody ${Object.values(D.cls.narrowbody.n).join('/')}, widebody ${Object.values(D.cls.widebody.n).join('/')}; re-fleet for ${Object.entries(D.sw).map(([k,v])=>`${k} (${Object.values(v.n).reduce((a,b)=>a+b,0)} departures) -> ${v.to}`).join(', ')}.
 RECORDED CLIMB TYPES: ${Object.keys(D.climb.by_type).join(', ')}.
@@ -927,6 +934,18 @@ function empty(){
 }
 const ERRK={not_granted:'e_not_granted',sampling_disabled:'e_not_granted',not_declared:'e_not_granted',rate_limited:'e_rate',bad_key:'e_key',network:'e_net',refused:'e_refused'};
 const TICON={air_quality:'wind',observed_scenario:'moon',published_routes:'route',climb_profiles:'climb',constraint_prices:'fuel',recommend_options:'spark',protect_district:'target',district_ranking:'user',observed_summary:'book',show_map:'globe'};
+/* Decision strip under every tool-backed answer: "Who decides · <owner · timescale> · Trade-off: <phrase from the answer>".
+   names = tools that ran OK, text = answer body, res = their results (the scenario tools carry decision_owner). '' when no tool ran. */
+function decisionStrip(names,text,res){
+  if(!names||!names.length)return '';
+  const o=[],add=s=>String(s||'').split(' | ').forEach(x=>{x=x.trim();if(x&&!o.includes(x))o.push(x)});
+  for(const n of names){if(n==='published_routes')add(OWN('runway'));else if(n==='constraint_prices')add(OWN('limit'))}
+  for(const r of res||[]){if(!r)continue;add(r.decision_owner);(r.ranked_options||[]).forEach(x=>add(x&&x.decision_owner));(r.options||[]).forEach(x=>add(x&&x.decision_owner))}
+  const m=String(text||'').match(/^[ \t]*(?:[-*•][ \t]+)?\**[ \t]*(?:Trade-?off|المقايضة)[ \t]*\**[ \t]*[:：][ \t]*\**[ \t]*(.+?)[ \t]*$/im);
+  const tr=m?m[1].replace(/[*_`]+/g,'').trim():'';
+  const parts=[];if(o.length)parts.push(`${t('dec_who')} · ${o.slice(0,2).join(' / ')}`);if(tr)parts.push(`${t('dec_trade')}: ${tr}`);
+  return parts.length?`<div class="cp-decide">${parts.map(esc).join(' · ')}</div>`:'';
+}
 function splitFU(x){const m=String(x).match(/\n?\s*\**FOLLOW-?UPS?\**\s*[:：]\s*(.+)\s*$/i);if(!m)return [String(x).trim(),[]];return [String(x).slice(0,m.index).trim(),m[1].split('|').map(z=>z.trim().replace(/^[-*\d.)\s]+/,'')).filter(Boolean).slice(0,2)]}
 async function ask(text){
   text=String(text||'').trim();if(!text||busy)return;const log=$('#log');log.querySelector('.empty')?.remove();log.querySelectorAll('.fu').forEach(x=>x.remove());
@@ -957,6 +976,7 @@ async function ask(text){
     const vf=gen?`<span class="vf gen">${ic('book',14)}${esc(t('v_gen'))}</span>`:r.tot?(r.untr?`<span class="vf warn">${ic('alert',14)}${esc(t('v_warn',{u:r.untr,n:r.tot}))}</span>`:`<span class="vf">${ic('check',14)}${esc(r.tot===1?t('v_ok1'):t('v_ok',{n:r.tot}))}</span>`):'';
     meta.innerHTML=`${vf}<span class="sp"></span><button class="mb" type="button" title="${esc(t('copy'))}" aria-label="${esc(t('copy'))}">${ic('copy',14)}</button>`;
     meta.querySelector('button').onclick=async e=>{try{await navigator.clipboard.writeText(body);e.currentTarget.innerHTML=ic('check',14)}catch(x){}};col.append(meta);
+    const dec=decisionStrip(calls.filter(c=>c.ok).map(c=>c.name),body,res);if(dec)col.insertAdjacentHTML('beforeend',dec);
     if(fu.length){const f=document.createElement('div');f.className='fu';f.innerHTML=fu.map(x=>`<button type="button">${esc(x)}</button>`).join('');f.onclick=e=>{const b=e.target.closest('button');if(b)ask(b.textContent)};col.append(f)}
     hist.push({role:'user',content:text},{role:'assistant',content:body});
   }catch(e){work.remove();

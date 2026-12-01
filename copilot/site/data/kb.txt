@@ -76,3 +76,16 @@ B. **Observed day (1 Oct 2026)**: 241 accepted jet departures from A2 (34C 213, 
 - Dispersion: Gaussian plume with ground reflection, hourly ERA5 10 m wind at the airport, Pasquill-Gifford stability from wind speed and day/night (night hours were stable, E/F), Briggs rural sigmas. Output: 24-h mean NOx concentration added by departures (ug/m3). It is NOx, not NO2; it is not compared with legal limits.
 - Levers for LAQ: single-engine taxi (airlines + airport; assumed 30% less taxi NOx, published estimates vary), newer engines (A320neo family roughly halves NOx per departure here), reduced take-off thrust (not modelled). Moving flights from night to day does not change emissions but day air disperses them better.
 - General knowledge: ICAO CAEP treats three environmental areas: noise, local air quality and climate. LAQ uses the LTO cycle below 3,000 ft. NOx rises with engine thrust and combustor temperature; CO and HC are highest at idle (taxi). WHO 2021 guideline for NO2: 10 ug/m3 annual mean, 25 ug/m3 24-h mean.
+
+## 9. Framing for decisions (use when answering runway, fleet, night-vs-day, weather and framework questions)
+- Runway questions: runway choice depends on wind (34 vs 16 direction), arrivals on the other runway, taxi distance, traffic balance and wake separation. Fuel and noise are one input for ATC, not the whole decision.
+- Fleet questions: airline fleet renewal happens over years; it is not a per-flight choice.
+- Night vs day: the loudness of each event is the same; the +10 dB night weighting reflects sleep disturbance.
+- Weather: published-route scenarios are calm air; 1 Oct fuel and air quality use ERA5 wind.
+- CAESP, GACAR Part 156 and SFAC framing, the same as this crosswalk:
+
+| Masar output | CAESP pillar | GACAR Part 156 | What a formal assessment still needs |
+|---|---|---|---|
+| CO2 per departure, levers | GHG emissions | - | a full flight, real masses, a yearly fleet |
+| Noise contours, residents (Lden, Lnight, N70, LAmax) | Noise | The one-day study illustrates the noise-mapping method | a formal noise map for an applicable aerodrome needs a forecast horizon of at least five years; all movements incl. arrivals |
+| NOx near the airport (LTO below 3,000 ft) | Local air quality | - | nvPM, APU and ground vehicles, measured background (NCEC) |

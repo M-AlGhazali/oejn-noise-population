@@ -126,7 +126,8 @@ window.cpEngine.demoAnswer=(text,tools=[],question)=>{
     ev.onclick=e=>{const b=e.target.closest('.evc'),c=b&&calls[+b.dataset.i];if(!c||!c.ok||!c.secs.length)return;openTab('board');c.secs[0].scrollIntoView({behavior:'smooth',block:'start'})};col.append(ev)}
   const meta=document.createElement('div');meta.className='meta';
   meta.innerHTML=`${r.tot?(r.untr?`<span class="vf warn">${ic('alert',14)}${esc(t('v_warn',{u:r.untr,n:r.tot}))}</span>`:`<span class="vf">${ic('check',14)}${esc(r.tot===1?t('v_ok1'):t('v_ok',{n:r.tot}))}</span>`):''}<span class="sp"></span><button class="mb" type="button" title="${esc(t('copy'))}" aria-label="${esc(t('copy'))}">${ic('copy',14)}</button>`;
-  col.append(meta);if(fu.length){const f=document.createElement('div');f.className='fu';f.innerHTML=fu.map(x=>`<button type="button">${esc(x)}</button>`).join('');f.onclick=e=>{const b=e.target.closest('button');if(b)ask(b.textContent)};col.append(f)}
+  col.append(meta);const dec=decisionStrip(calls.filter(c=>c.ok).map(c=>c.name),body,res);if(dec)col.insertAdjacentHTML('beforeend',dec);
+  if(fu.length){const f=document.createElement('div');f.className='fu';f.innerHTML=fu.map(x=>`<button type="button">${esc(x)}</button>`).join('');f.onclick=e=>{const b=e.target.closest('button');if(b)ask(b.textContent)};col.append(f)}
   log.append(a);hist.push({role:'user',content:question||'demo'},{role:'assistant',content:body});return {traced:r.tot-r.untr,total:r.tot}};
 
 /* ============ Map 2 Copilot bar (spec 6.2): a glass input bar at the bottom centre of #viewport, between the player and
