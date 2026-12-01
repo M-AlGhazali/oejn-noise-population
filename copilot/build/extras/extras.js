@@ -27,6 +27,23 @@ window.masarExtras = Object.assign(window.masarExtras || {}, {
   },
 });
 
+// The Copilot adapter sends cp:ready once its data has loaded; remember it for add-ons that load later.
+window.addEventListener('cp:ready', () => { window.masarExtras.cpReady = true; }, { once: true });
+
+// Dashboard: loaded on first use (same cache-busting query as this module). Leaving it restores the page.
+let dashboard = null;
+window.masarExtras.onMode((name) => {
+  if (name !== 'dashboard') return dashboard?.then((d) => d.hide(), () => {});
+  dashboard ??= import(`./dashboard.js${new URL(import.meta.url).search}`)
+    .then((m) => m.mountDashboard(document.getElementById('viewport')))
+    .catch((e) => {
+      dashboard = null; // let the next visit try again
+      throw e;
+    });
+  dashboard.then((d) => mode === 'dashboard' && d.show())
+    .catch((e) => console.warn('masarExtras: dashboard failed to load', e));
+});
+
 // Wait (up to 10 s) for a node the base page builds after load.
 function whenReady(find, start, label) {
   const t0 = performance.now();

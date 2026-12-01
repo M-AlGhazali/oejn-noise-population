@@ -2,8 +2,8 @@
 
 const MODE_LABELS = { illustrative: 'Published procedures', scenario: 'Scenario (what-if)' };
 
-// Wording comes only from REVIEWER_ACTIONS.md (spec 6.7). No other claim about Part 156.
-const CROSSWALK = [
+// Wording comes only from REVIEWER_ACTIONS.md (spec 6.7). No other claim about Part 156. Shared with dashboard.js.
+export const CROSSWALK = [
   ['Masar output', 'CAESP pillar', 'GACAR Part 156', 'What a formal assessment still needs'],
   ['CO₂ per departure, levers', 'GHG emissions', '—', 'a full flight, real masses, a yearly fleet'],
   ['Noise contours, residents (Lden, Lnight, N70, LAmax)', 'Noise', 'The one-day study illustrates the noise-mapping method',
@@ -11,7 +11,7 @@ const CROSSWALK = [
   ['NOx near the airport (LTO below 3,000 ft)', 'Local air quality', '—', 'nvPM, APU and ground vehicles, measured background (NCEC)'],
 ];
 
-const NEXT_STEPS = [
+export const NEXT_STEPS = [
   'Request NCEC station data for 1 Oct 2026.',
   'Request NCM weather.',
   'Define a continuous-climb case for SFAC.',
