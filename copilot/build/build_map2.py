@@ -18,7 +18,7 @@ for p in sorted(SRC.rglob("*")):
     rel = p.relative_to(SRC)
     if p.is_dir() or rel.parts[0] in SKIP: continue
     (OUT / rel).parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(p, OUT / rel)
-    hashes[str(rel)] = hashlib.sha256(p.read_bytes()).hexdigest()
+    hashes[rel.as_posix()] = hashlib.sha256(p.read_bytes()).hexdigest()
 
 # --- add-ons (copilot/build/extras/ -> OUT/extras/); test-* files stay in the repo ---
 EXTRAS = Path(__file__).parent / "extras"

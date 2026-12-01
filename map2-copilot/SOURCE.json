@@ -79,6 +79,7 @@
   "index.html: title, drawer stylesheet and script"
  ],
  "added": [
-  "copilot/ (Masar Copilot drawer and its data)"
+  "copilot/ (Masar Copilot drawer and its data)",
+  "extras/ (map add-ons: loaded by index.html after the drawer)"
  ]
 }
