@@ -2,6 +2,7 @@
 import { RUNWAY_COLORS, runwayOf } from './theme.mjs';
 import { declutter } from './declutter.mjs';
 import { initLayout } from './layout.js';
+import { initBottomRow } from './bottom-row.js';
 
 const listeners = [];
 let mode = 'illustrative';
@@ -39,5 +40,6 @@ function whenReady(find, start, label) {
 
 whenReady(() => document.querySelector('.observed-mode select'), (select) => {
   layout = initLayout(select, emit);
+  initBottomRow();
   emit(select.value); // the page may already have left the default mode
 }, 'mode select');

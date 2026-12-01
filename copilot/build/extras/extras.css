@@ -26,3 +26,30 @@
 .mx-crosswalk th, .mx-crosswalk td { text-align: left; vertical-align: top; padding: 7px 9px; border: 1px solid #375464; color: #90aebd; }
 .mx-crosswalk th { color: #e2eef3; font-weight: 600; background: #16394a; }
 .mx-next { font-size: 12px; line-height: 1.75; color: #90aebd; padding-left: 20px; }
+
+/* Bottom row (bottom-row.js): player pill left, speed pill right, centre free for the Copilot bar */
+#viewport { --mx-pill-w: 260px; --mx-row-h: 48px; --mx-row-b: 50px; /* clears the attribution line */ }
+.mx-bottom .transport { display: none; }
+.mx-pill {
+  position: absolute; bottom: var(--mx-row-b); height: var(--mx-row-h); z-index: 4;
+  display: flex; align-items: center; gap: 8px; padding: 0 10px; box-sizing: border-box;
+  background: #f2f7f8eb; border: 1px solid #f9fcfdc9; border-radius: 24px;
+  backdrop-filter: blur(16px); box-shadow: 0 8px 28px #284b5e12; color: #234754;
+}
+.mx-pill[hidden] { display: none; }
+#mx-player { left: 28px; width: var(--mx-pill-w); }
+#mx-speed { right: 28px; justify-content: flex-end; }
+.mx-pill button, .mx-pill select {
+  height: 32px; padding: 0 12px; font-size: 11px; background: #dfecef; color: #284f5f;
+  border: 1px solid #d0e0e6; border-radius: 16px;
+}
+.mx-pill .mx-play { background: #224e5e; color: #f3f9fa; border-color: #224e5e; font-weight: 600; min-width: 74px; }
+.mx-pill .mx-restart { padding: 0 10px; }
+.mx-pill .mx-scrub { flex: 1; min-width: 40px; width: auto; }
+.mx-pill .mx-loop { font-size: 10px; color: #3d6576; white-space: nowrap; }
+.mx-pill .mx-loop input { vertical-align: middle; accent-color: #377f92; }
+
+/* Scenario: compact info card on the right, legend above the row on the left, no own transport */
+.mx-scenario .scenario-transport { display: none; }
+.mx-scenario .scenario-card { width: 300px; bottom: calc(var(--mx-row-b) + var(--mx-row-h) + 16px); right: 28px; }
+.mx-scenario .scenario-legend { bottom: calc(var(--mx-row-b) + var(--mx-row-h) + 16px); left: 28px; }
