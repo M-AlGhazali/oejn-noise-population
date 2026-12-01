@@ -10,3 +10,4 @@ raw/
 # observed-traffic inputs (Wingbits evaluation data, A2 extract, METAR, aircraft identity) and per-flight geometry stay local
 data/inputs/
 data/noise/interim/
+copilot/map2/
