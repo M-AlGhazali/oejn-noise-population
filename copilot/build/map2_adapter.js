@@ -84,6 +84,8 @@ function draw(){
   else if(M.layer==='nox'){paintDiff(o,'nox',M.aq||baseline().C);o.plane.visible=true;m2.noise.setVisible(false)}
   else{o.plane.visible=false;if(['lden','lnight','n70'].includes(M.layer)){m2.noise.setVisible(true);m2.noise.setMetric(M.layer)}else m2.noise.setVisible(false)}
   rings(o);
+  // Never switch the flight mode while the presenter is on the Dashboard; the drawing above stays and shows when they leave it.
+  if(document.querySelector('.observed-mode select')?.value==='dashboard')return;
   const multi=M.routes.length>1;
   if(multi){M.catShown=null;try{m2.scenario.setMode(false)}catch(e){}}
   else if(M.cat&&M.cat!==M.catShown){M.catShown=M.cat;try{m2.scenario.setMode(true);m2.scenario.select(M.cat.runway,M.cat.sid,M.cat.aircraft).catch(()=>{})}catch(e){}}
@@ -120,15 +122,16 @@ window.cpEngine.demoAnswer=(text,tools=[],question)=>{
   const a=document.createElement('div');a.className='ma';a.innerHTML=`<span class="av">${ic('mark',19)}</span><div class="col"><div class="ans"></div></div>`;
   const col=a.querySelector('.col'),QL=/[؀-ۿ]/.test(text)?'ar':'en',calls=[],res=[];col.dir=QL==='ar'?'rtl':'ltr';
   for(const x of tools){const [name,args]=Array.isArray(x)?x:[x,{}],d=DEFS.find(d=>d.name===name),c={name,label:d?d.label:name,input:args,ok:true,secs:[]};calls.push(c);SECCAP=c.secs;
-    try{res.push(TOOLS[name](args))}catch(e){c.ok=false;c.err=e.message}finally{SECCAP=null}}
-  const [body,fu]=splitFU(text),r=md(body,[...numsIn(rules('auto','concise',QL)),...numsIn(question||''),...collect(res,[])]);col.querySelector('.ans').innerHTML=r.h;
+    try{const r=TOOLS[name](args);c.res=r;res.push(r)}catch(e){c.ok=false;c.err=e.message}finally{SECCAP=null}}
+  const ok=calls.filter(c=>c.ok),[full,fu]=splitFU(text),{body,tradeoff}=ok.length?splitTradeoff(full):{body:full,tradeoff:''};
+  const src=[...numsIn(rules('auto','concise',QL)),...numsIn(question||''),...collect(res,[])],r=md(body,src),rt=md(tradeoff,src);r.tot+=rt.tot;r.untr+=rt.untr;col.querySelector('.ans').innerHTML=r.h;
   if(calls.length){const ev=document.createElement('div');ev.className='ev';ev.innerHTML=calls.map((c,i)=>`<button type="button" class="evc${c.ok?'':' err'}" data-i="${i}">${ic(TICON[c.name]||'tool',13)}${esc(c.label)}${c.ok&&c.secs.length?ic('ext',12):''}</button>`).join('');
     ev.onclick=e=>{const b=e.target.closest('.evc'),c=b&&calls[+b.dataset.i];if(!c||!c.ok||!c.secs.length)return;openTab('board');c.secs[0].scrollIntoView({behavior:'smooth',block:'start'})};col.append(ev)}
   const meta=document.createElement('div');meta.className='meta';
   meta.innerHTML=`${r.tot?(r.untr?`<span class="vf warn">${ic('alert',14)}${esc(t('v_warn',{u:r.untr,n:r.tot}))}</span>`:`<span class="vf">${ic('check',14)}${esc(r.tot===1?t('v_ok1'):t('v_ok',{n:r.tot}))}</span>`):''}<span class="sp"></span><button class="mb" type="button" title="${esc(t('copy'))}" aria-label="${esc(t('copy'))}">${ic('copy',14)}</button>`;
-  col.append(meta);const dec=decisionStrip(calls.filter(c=>c.ok).map(c=>c.name),body,res);if(dec)col.insertAdjacentHTML('beforeend',dec);
+  col.append(meta);const dec=decisionStrip(ok,tradeoff?inlineH(rt.h):'');if(dec)col.insertAdjacentHTML('beforeend',dec);
   if(fu.length){const f=document.createElement('div');f.className='fu';f.innerHTML=fu.map(x=>`<button type="button">${esc(x)}</button>`).join('');f.onclick=e=>{const b=e.target.closest('button');if(b)ask(b.textContent)};col.append(f)}
-  log.append(a);hist.push({role:'user',content:question||'demo'},{role:'assistant',content:body});return {traced:r.tot-r.untr,total:r.tot}};
+  log.append(a);return {traced:r.tot-r.untr,total:r.tot}}; // not added to hist: a console demo answer is never sent to the model
 
 /* ============ Map 2 Copilot bar (spec 6.2): a glass input bar at the bottom centre of #viewport, between the player and
    speed pills (extras/bottom-row.js). The answer card, the evidence board ("Details") and the settings rise above it. ============ */
